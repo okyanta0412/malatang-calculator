@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自己流麻辣湯（仮）</title>
+  <link rel="stylesheet" href="malatang-calculator.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>自己流麻辣湯（仮）</h1>
+      <p class="intro">冷蔵ケースから具材を選んで、ボウルに盛りつけてみよう。</p>
+    </header>
+
+    <section class="price-settings" aria-label="料金と予算">
+      <div>
+        <label for="price">お店の単価（円 / 100g）</label>
+        <input id="price" type="number" min="0" step="1" inputmode="decimal" placeholder="例：350">
+      </div>
+      <div>
+        <label for="budget">予算（任意・円）</label>
+        <input id="budget" type="number" min="0" step="100" inputmode="numeric" placeholder="例：1200">
+      </div>
+    </section>
+
+    <section class="fridge-section" aria-labelledby="fridge-title">
+      <div class="section-heading">
+        <h2 id="fridge-title">具材を選ぶ</h2>
+        <p>具材をタップで1つ追加。＋／−で個数を調整できます。</p>
+      </div>
+
+      <div class="fridge">
+        <section class="shelf" aria-label="野菜">
+          <h3 class="shelf-label">VEGETABLES</h3>
+          <div id="vegetable-shelf" class="shelf-items" tabindex="0" aria-label="野菜の具材。横にスクロールできます"></div>
+        </section>
+        <section class="shelf" aria-label="きのこ・豆腐">
+          <h3 class="shelf-label">MUSHROOMS & TOFU</h3>
+          <div id="tofu-shelf" class="shelf-items" tabindex="0" aria-label="きのこ・豆腐の具材。横にスクロールできます"></div>
+        </section>
+        <section class="shelf" aria-label="お肉・練りもの">
+          <h3 class="shelf-label">MEAT & FISH CAKES</h3>
+          <div id="protein-shelf" class="shelf-items" tabindex="0" aria-label="お肉・練りものの具材。横にスクロールできます"></div>
+        </section>
+        <section class="shelf" aria-label="麺">
+          <h3 class="shelf-label">NOODLES & MORE</h3>
+          <div id="noodle-shelf" class="shelf-items" tabindex="0" aria-label="麺・その他の具材。横にスクロールできます"></div>
+        </section>
+      </div>
+      <button class="add-ingredient" id="add-ingredient" type="button">＋ 具材を追加</button>
+    </section>
+
+    <div class="summary">
+      <section class="bowl-section" aria-labelledby="bowl-title">
+        <div class="section-heading">
+          <h2 id="bowl-title">マイボウル</h2>
+          <p id="bowl-count">まだ具材が入っていません</p>
+        </div>
+        <div class="bowl-vessel" role="img" aria-label="選んだ具材が入る透明なボウル">
+          <div id="bowl-contents" class="bowl-contents"></div>
+          <div id="bowl-empty" class="bowl-empty">上の冷蔵ケースから<br>具材を選んでね</div>
+          <div id="bowl-overflow" class="bowl-overflow" hidden></div>
+        </div>
+      </section>
+
+      <section class="total-card" aria-live="polite">
+        <div class="total-label">具材の合計重量</div>
+        <output id="total-weight">0g</output>
+        <div class="total-label">現在の料金めやす</div>
+        <output id="total">単価を入力</output>
+        <p id="budget-status"></p>
+      </section>
+    </div>
+
+    <p class="note">具材の重さは目安です。料金は合計重量と単価から計算しています。実際の計量・税込表示・追加料金などで異なる場合があります。</p>
+  </main>
+
+  <script>
+    const priceInput = document.querySelector("#price");
+    const budgetInput = document.querySelector("#budget");
+    const totalWeightOutput = document.querySelector("#total-weight");
+    const totalOutput = document.querySelector("#total");
+    const budgetStatus = document.querySelector("#budget-status");
+    const bowlContents = document.querySelector("#bowl-contents");
+    const bowlEmpty = document.querySelector("#bowl-empty");
+    const bowlCount = document.querySelector("#bowl-count");
+    const bowlOverflow = document.querySelector("#bowl-overflow");
+
+    const presets = [
+      { shelf: "#vegetable-shelf", name: "ほうれん草", emoji: "🥬", weight: 8 },
+      { shelf: "#vegetable-shelf", name: "れんこん", emoji: "蓮", weight: 6 },
+      { shelf: "#vegetable-shelf", name: "白菜", emoji: "🥬", weight: 20 },
+      { shelf: "#vegetable-shelf", name: "チンゲン菜", emoji: "🥬", weight: 10 },
+      { shelf: "#vegetable-shelf", name: "小松菜", emoji: "🥬", weight: 12 },
+      { shelf: "#vegetable-shelf", name: "もやし", emoji: "🥬", weight: 12 },
+      { shelf: "#vegetable-shelf", name: "", emoji: "🥬", weight: 12 },
+
+      { shelf: "#tofu-shelf", name: "きのこ", emoji: "🍄", weight: 12 },
+      { shelf: "#tofu-shelf", name: "きくらげ", emoji: "⚫️", weight: 6},
+
+      { shelf: "#protein-shelf", name: "サーカス", emoji: "🍡", weight: 18 },
+      { shelf: "#protein-shelf", name: "豚肉", emoji: "🥩", weight: 20 },
+
+      { shelf: "#noodle-shelf", name: "牛すじ麺", emoji: "🍜", weight: 10 },
+      { shelf: "#noodle-shelf", name: "板春雨", emoji: "🍜", weight: 30 },
+
+    ];
+
+    function createIngredient({ shelf, name, emoji, weight, custom = false }) {
+      const card = document.createElement("article");
+      card.className = custom ? "ingredient-card custom-ingredient" : "ingredient-card";
+      card.dataset.emoji = emoji;
+      const getName = () => customNameInput?.value.trim() || name || "追加した具材";
+
+      const pickButton = document.createElement("button");
+      pickButton.className = "pick-button";
+      pickButton.type = "button";
+      const emojiElement = document.createElement("span");
+      emojiElement.className = "ingredient-emoji";
+      emojiElement.setAttribute("aria-hidden", "true");
+      emojiElement.textContent = emoji;
+
+      let label;
+      let customNameInput;
+      if (custom) {
+        customNameInput = document.createElement("input");
+        customNameInput.className = "ingredient-label-input";
+        customNameInput.type = "text";
+        customNameInput.placeholder = "具材名";
+        customNameInput.value = name;
+        customNameInput.setAttribute("aria-label", "具材名");
+        label = document.createElement("span");
+        label.className = "ingredient-label";
+        label.textContent = "タップして追加";
+      } else {
+        label = document.createElement("span");
+        label.className = "ingredient-label";
+        label.textContent = name;
+      }
+      pickButton.append(emojiElement, label);
+
+      const weightSetting = document.createElement(custom ? "label" : "div");
+      weightSetting.className = "weight-setting";
+      weightSetting.append(document.createTextNode(custom ? "約" : "1個 約"));
+      let weightInput;
+      if (custom) {
+        weightInput = document.createElement("input");
+        weightInput.className = "ingredient-weight";
+        weightInput.type = "number";
+        weightInput.min = "0";
+        weightInput.step = "0.1";
+        weightInput.inputMode = "decimal";
+        weightInput.value = String(weight);
+        weightInput.setAttribute("aria-label", `${getName()}の1個あたりの重さ（g）`);
+        weightSetting.append(weightInput, document.createTextNode("g"));
+      } else {
+        card.dataset.weight = String(weight);
+        weightSetting.append(document.createTextNode(`${weight}g`));
+      }
+
+      const quantityControl = document.createElement("div");
+      quantityControl.className = "quantity-control";
+      const minusButton = document.createElement("button");
+      minusButton.type = "button";
+      minusButton.textContent = "−";
+      minusButton.setAttribute("aria-label", `${getName()}を1つ減らす`);
+      const quantityInput = document.createElement("input");
+      quantityInput.className = "ingredient-quantity";
+      quantityInput.type = "number";
+      quantityInput.min = "0";
+      quantityInput.step = "1";
+      quantityInput.inputMode = "numeric";
+      quantityInput.value = "0";
+      quantityInput.setAttribute("aria-label", `${getName()}の個数`);
+      const plusButton = document.createElement("button");
+      plusButton.type = "button";
+      plusButton.textContent = "+";
+      plusButton.setAttribute("aria-label", `${getName()}を1つ追加`);
+      quantityControl.append(minusButton, quantityInput, plusButton);
+      pickButton.setAttribute("aria-label", `${getName()}を選んで1つ追加`);
+      if (customNameInput) {
+        card.append(customNameInput);
+        customNameInput.addEventListener("input", () => {
+          pickButton.setAttribute("aria-label", `${getName()}を選んで1つ追加`);
+          weightInput.setAttribute("aria-label", `${getName()}の1個あたりの重さ（g）`);
+          minusButton.setAttribute("aria-label", `${getName()}を1つ減らす`);
+          quantityInput.setAttribute("aria-label", `${getName()}の個数`);
+          plusButton.setAttribute("aria-label", `${getName()}を1つ追加`);
+          updateTotal();
+        });
+      }
+      card.append(pickButton, weightSetting, quantityControl);
+      document.querySelector(shelf).append(card);
+
+      function setQuantity(nextQuantity) {
+        quantityInput.value = String(Math.max(0, Math.floor(nextQuantity) || 0));
+        updateTotal();
+      }
+
+      pickButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
+      plusButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
+      minusButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) - 1));
+      quantityInput.addEventListener("input", updateTotal);
+      if (weightInput) {
+        weightInput.addEventListener("input", updateTotal);
+      }
+    }
+
+    function renderBowl() {
+      bowlContents.replaceChildren();
+      const selected = [];
+      document.querySelectorAll(".ingredient-card").forEach((card) => {
+        const quantity = Math.max(0, Math.floor(Number(card.querySelector(".ingredient-quantity").value) || 0));
+        const labelInput = card.querySelector(".ingredient-label-input");
+        const label = labelInput ? labelInput.value.trim() : card.querySelector(".ingredient-label").textContent;
+        for (let index = 0; index < quantity; index += 1) {
+          selected.push({ emoji: card.dataset.emoji, label });
+        }
+      });
+
+      const visibleCount = Math.min(selected.length, 36);
+      for (let index = 0; index < visibleCount; index += 1) {
+        const piece = document.createElement("span");
+        const item = selected[index];
+        piece.className = "bowl-piece";
+        piece.textContent = item.emoji;
+        piece.setAttribute("role", "img");
+        piece.setAttribute("aria-label", item.label);
+        piece.style.left = `${8 + ((index * 37 + 13) % 76)}%`;
+        piece.style.top = `${5 + ((index * 23 + Math.floor(index / 3) * 11) % 67)}%`;
+        piece.style.transform = `rotate(${(index * 29) % 50 - 25}deg)`;
+        piece.style.zIndex = String(index + 1);
+        bowlContents.append(piece);
+      }
+
+      bowlEmpty.hidden = selected.length > 0;
+      bowlCount.textContent = selected.length > 0
+        ? `具材 ${selected.length}個`
+        : "まだ具材が入っていません";
+      bowlOverflow.hidden = selected.length <= visibleCount;
+      if (selected.length > visibleCount) {
+        bowlOverflow.textContent = `ほか ${selected.length - visibleCount}個`;
+      }
+    }
+
+    function updateTotal() {
+      const price = Number(priceInput.value);
+      const hasPrice = priceInput.value !== "" && Number.isFinite(price) && price >= 0;
+      let grams = 0;
+      let hasIncompleteIngredient = false;
+
+      document.querySelectorAll(".ingredient-card").forEach((card) => {
+        const quantityInput = card.querySelector(".ingredient-quantity");
+        const weightInput = card.querySelector(".ingredient-weight");
+        const quantity = Number(quantityInput.value);
+        const weightValue = weightInput ? weightInput.value : card.dataset.weight;
+        const itemWeight = Number(weightValue);
+        const hasQuantity = quantityInput.value !== "" && Number.isInteger(quantity) && quantity >= 0;
+        const hasWeight = weightValue !== "" && weightValue !== undefined && Number.isFinite(itemWeight) && itemWeight >= 0;
+        if (!hasQuantity || (quantity > 0 && !hasWeight)) {
+          hasIncompleteIngredient = true;
+          return;
+        }
+        if (quantity > 0) {
+          grams += itemWeight * quantity;
+        }
+      });
+
+      renderBowl();
+      totalWeightOutput.textContent = hasIncompleteIngredient
+        ? "入力を確認"
+        : `約${grams.toLocaleString("ja-JP", { maximumFractionDigits: 1 })}g`;
+      budgetStatus.textContent = "";
+      if (hasIncompleteIngredient) {
+        totalOutput.textContent = "個数・重さを確認";
+        return;
+      }
+      if (!hasPrice) {
+        totalOutput.textContent = "単価を入力";
+        return;
+      }
+
+      const total = Math.round(price * grams / 100);
+      totalOutput.textContent = `約${total.toLocaleString("ja-JP")}円`;
+      if (budgetInput.value !== "") {
+        const budget = Number(budgetInput.value);
+        if (Number.isFinite(budget) && budget >= 0) {
+          const difference = budget - total;
+          budgetStatus.textContent = difference >= 0
+            ? `予算まであと約${difference.toLocaleString("ja-JP")}円`
+            : `予算を約${Math.abs(difference).toLocaleString("ja-JP")}円超えています`;
+        }
+      }
+    }
+
+    priceInput.addEventListener("input", updateTotal);
+    budgetInput.addEventListener("input", updateTotal);
+    document.querySelector("#add-ingredient").addEventListener("click", () => {
+      createIngredient({
+        shelf: "#noodle-shelf",
+        name: "",
+        emoji: "🥢",
+        weight: "",
+        custom: true
+      });
+    });
+
+    presets.forEach(createIngredient);
+    updateTotal();
+  </script>
+</body>
+</html>
