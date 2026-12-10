@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>自己流麻辣湯（仮）</title>
+  <title>自己流麻辣湯</title>
   <link rel="stylesheet" href="malatang-calculator.css">
 </head>
 <body>
@@ -27,28 +27,24 @@
     <section class="fridge-section" aria-labelledby="fridge-title">
       <div class="section-heading">
         <h2 id="fridge-title">具材を選ぶ</h2>
-        <p>具材をタップで1つ追加。＋／−で個数を調整できます。</p>
+        <p>タップで追加・長押しでボウルへ</p>
       </div>
 
-      <div class="fridge">
-        <section class="shelf" aria-label="野菜">
-          <h3 class="shelf-label">VEGETABLES</h3>
-          <div id="vegetable-shelf" class="shelf-items" tabindex="0" aria-label="野菜の具材。横にスクロールできます"></div>
+      <div class="fridge" tabindex="0" role="region" aria-label="具材の棚。横にスクロールすると全段が一緒に動きます">
+        <section class="shelf" aria-label="1段目">
+          <div id="1_shelf" class="shelf-items"></div>
         </section>
-        <section class="shelf" aria-label="きのこ・豆腐">
-          <h3 class="shelf-label">MUSHROOMS & TOFU</h3>
-          <div id="tofu-shelf" class="shelf-items" tabindex="0" aria-label="きのこ・豆腐の具材。横にスクロールできます"></div>
+        <section class="shelf" aria-label="2段目">
+          <div id="2_shelf" class="shelf-items"></div>
         </section>
-        <section class="shelf" aria-label="お肉・練りもの">
-          <h3 class="shelf-label">MEAT & FISH CAKES</h3>
-          <div id="protein-shelf" class="shelf-items" tabindex="0" aria-label="お肉・練りものの具材。横にスクロールできます"></div>
+        <section class="shelf" aria-label="3段目">
+          <div id="3_shelf" class="shelf-items"></div>
         </section>
-        <section class="shelf" aria-label="麺">
-          <h3 class="shelf-label">NOODLES & MORE</h3>
-          <div id="noodle-shelf" class="shelf-items" tabindex="0" aria-label="麺・その他の具材。横にスクロールできます"></div>
+        <section class="shelf" aria-label="4段目">
+          <div id="4-1_shelf" class="shelf-items" aria-label="4段目前半の具材"></div>
+          <div id="4-2_shelf" class="shelf-items" aria-label="4段目後半の具材"></div>
         </section>
       </div>
-      <button class="add-ingredient" id="add-ingredient" type="button">＋ 具材を追加</button>
     </section>
 
     <div class="summary">
@@ -57,11 +53,12 @@
           <h2 id="bowl-title">マイボウル</h2>
           <p id="bowl-count">まだ具材が入っていません</p>
         </div>
-        <div class="bowl-vessel" role="img" aria-label="選んだ具材が入る透明なボウル">
+        <div class="bowl-vessel" aria-label="選んだ具材が入るボウル">
           <div id="bowl-contents" class="bowl-contents"></div>
           <div id="bowl-empty" class="bowl-empty">上の冷蔵ケースから<br>具材を選んでね</div>
           <div id="bowl-overflow" class="bowl-overflow" hidden></div>
         </div>
+        <div id="selected-ingredients" class="selected-ingredients" aria-label="選んだ具材"></div>
       </section>
 
       <section class="total-card" aria-live="polite">
@@ -86,116 +83,261 @@
     const bowlEmpty = document.querySelector("#bowl-empty");
     const bowlCount = document.querySelector("#bowl-count");
     const bowlOverflow = document.querySelector("#bowl-overflow");
+    const bowlVessel = document.querySelector(".bowl-vessel");
+    const selectedIngredients = document.querySelector("#selected-ingredients");
 
     const presets = [
-      { shelf: "#vegetable-shelf", name: "ほうれん草", emoji: "🥬", weight: 8 },
-      { shelf: "#vegetable-shelf", name: "れんこん", emoji: "蓮", weight: 6 },
-      { shelf: "#vegetable-shelf", name: "白菜", emoji: "🥬", weight: 30 },
-      { shelf: "#vegetable-shelf", name: "チンゲン菜", emoji: "🥬", weight: 10 },
-      { shelf: "#vegetable-shelf", name: "小松菜", emoji: "🥬", weight: 7 },
-      { shelf: "#vegetable-shelf", name: "もやし", emoji: "🥬", weight: 1 },
-      { shelf: "#vegetable-shelf", name: "ブロッコリー", emoji: "🥬", weight: 10 },
-      { shelf: "#vegetable-shelf", name: "キャベツ", emoji: "🥬", weight: 18 },
-      { shelf: "#vegetable-shelf", name: "ロメレタス", emoji: "🥬", weight: 22 },
-      { shelf: "#vegetable-shelf", name: "パクチー", emoji: "🥬", weight: 8 },
-      { shelf: "#vegetable-shelf", name: "豆苗", emoji: "🥬", weight: 10 },
-      { shelf: "#vegetable-shelf", name: "リーフレタス", emoji: "🥬", weight: 10 },
-      { shelf: "#vegetable-shelf", name: "さやえんどう", emoji: "🥬", weight: 3 },
-      { shelf: "#vegetable-shelf", name: "大豆もやし", emoji: "🥦", weight: 1.5 },
-      { shelf: "#vegetable-shelf", name: "もやし", emoji: "🥦", weight: 0.8 },
-      { shelf: "#vegetable-shelf", name: "水菜", emoji: "🥦", weight: 4},
-      { shelf: "#vegetable-shelf", name: "レタス", emoji: "🥦", weight: 30},
-      { shelf: "#vegetable-shelf", name: "カリフラワー", emoji: "🥦", weight: 18},
-      { shelf: "#vegetable-shelf", name: "山芋", emoji: "🥦", weight: 8},
-      { shelf: "#vegetable-shelf", name: "ヤングコーン", emoji: "🥦", weight: 14},
-      { shelf: "#vegetable-shelf", name: "オクラ", emoji: "🥦", weight: 10},
-      { shelf: "#vegetable-shelf", name: "かぼちゃ", emoji: "🥦", weight: 21},
+      { shelf: "#1_shelf", name: "ほうれん草", emoji: "🥬", image: "spinach.png", weight: 8 },
+      { shelf: "#1_shelf", name: "白菜", emoji: "🥬", image: "napa-cabbage.png", weight: 30 },
+      { shelf: "#1_shelf", name: "チンゲン菜", emoji: "🥬", image: "bok-choy.png", weight: 10 },
+      { shelf: "#1_shelf", name: "小松菜", emoji: "🥬", image: "komatsuna.png", weight: 7 },
+      { shelf: "#1_shelf", name: "ブロッコリー", emoji: "🥬", image: "broccoli.png", weight: 10 },
+      { shelf: "#1_shelf", name: "キャベツ", emoji: "🥬", image: "cabbage.png", weight: 18 },
+      { shelf: "#1_shelf", name: "ロメレタス", emoji: "🥬", image: "romaine-lettuce.png", weight: 22 },
+      { shelf: "#1_shelf", name: "パクチー", emoji: "🥬", image: "cilantro.png", weight: 8 },
+      { shelf: "#1_shelf", name: "豆苗", emoji: "🥬", image: "pea-shoots.png", weight: 1 },
+      { shelf: "#1_shelf", name: "リーフレタス", emoji: "🥬", image: "leaf-lettuce.png", weight: 10 },
+      { shelf: "#1_shelf", name: "さやえんどう", emoji: "🥬", image: "snow-peas.png", weight: 3 },
 
 
+      
+      { shelf: "#2_shelf", name: "大豆もやし", emoji: "🥦", image: "soybean-sprouts.png", weight: 1.5 },
+      { shelf: "#2_shelf", name: "もやし", emoji: "🥦", image: "bean-sprouts.png", weight: 0.8 },
+      { shelf: "#2_shelf", name: "水菜", emoji: "🥦", image: "mizuna.png", weight: 4},
+      { shelf: "#2_shelf", name: "レタス", emoji: "🥦", image: "lettuce.png", weight: 30},
+      { shelf: "#2_shelf", name: "カリフラワー", emoji: "🥦", image: "cauliflower.png", weight: 18},
+      { shelf: "#2_shelf", name: "きくらげ", emoji: "⚫️", image: "wood-ear.png", weight: 6},
+      { shelf: "#2_shelf", name: "白きくらげ", emoji: "⚪️", image: "white-wood-ear.png", weight: 10},
+      { shelf: "#2_shelf", name: "じゃがいも", emoji: "🥔", image: "potato.png", weight: 15},
+      { shelf: "#2_shelf", name: "ふちく", emoji: "🟨", image: "fuzhu.png", weight: 18},
+      { shelf: "#2_shelf", name: "しらたき", emoji: "🟨", image: "shirataki.png", weight: 10},
+      { shelf: "#2_shelf", name: "えのき", emoji: "🟨", image: "enoki.png", weight: 18},
+      { shelf: "#2_shelf", name: "火鍋春雨", emoji: "🟨", image: "hotpot-noodles.png", weight: 20},
+      { shelf: "#2_shelf", name: "揚げ湯葉ロール", emoji: "🟨", image: "fried-tofu-roll.png", weight: 10},
+      { shelf: "#2_shelf", name: "ブンモジャ", emoji: "🟨", image: "bunmoja.png", weight: 22},
+      { shelf: "#2_shelf", name: "揚げパン", emoji: "🍞", image: "fried-bread.png", weight: 25 },
+      { shelf: "#2_shelf", name: "舞茸", emoji: "🟨", image: "maitake.png", weight: 15},
+      { shelf: "#2_shelf", name: "ぶなしめじ", emoji: "🟨", image: "shimeji.png", weight: 1.2},
+      { shelf: "#2_shelf", name: "しいたけ", emoji: "🟨", image: "shiitake.png", weight: 5},
+      { shelf: "#2_shelf", name: "エリンギ", emoji: "🟨", image: "king-oyster-mushroom.png", weight: 5},
+      { shelf: "#2_shelf", name: "トック", emoji: "🍞", image: "tteok.png", weight: 5 },
+      { shelf: "#2_shelf", name: "油揚げ", emoji: "🍞", image: "fried-tofu.png", weight: 13},
+      { shelf: "#2_shelf", name: "トッポギ", emoji: "🍞", image: "tteokbokki.png", weight: 10},
+      { shelf: "#2_shelf", name: "インスタントラーメン", emoji: "🍜", image: "instant-ramen.png", weight: 80 },
 
-      { shelf: "#tofu-shelf", name: "きくらげ", emoji: "⚫️", weight: 6},
-      { shelf: "#tofu-shelf", name: "白きくらげ", emoji: "⚪️", weight: 10},
-      { shelf: "#tofu-shelf", name: "じゃがいも", emoji: "🥔", weight: 15},
-      { shelf: "#tofu-shelf", name: "ふちく", emoji: "🟨", weight: 18},
-      { shelf: "#tofu-shelf", name: "しらたき", emoji: "🟨", weight: 10},
-      { shelf: "#tofu-shelf", name: "えのき", emoji: "🟨", weight: 18},
-      { shelf: "#tofu-shelf", name: "火鍋春雨", emoji: "🟨", weight: 20},
-      { shelf: "#tofu-shelf", name: "揚げ湯葉ロール", emoji: "🟨", weight: 10},
-      { shelf: "#tofu-shelf", name: "ブンモジャ", emoji: "🟨", weight: 22},
-      { shelf: "#tofu-shelf", name: "舞茸", emoji: "🟨", weight: 15},
-      { shelf: "#tofu-shelf", name: "ぶなしめじ", emoji: "🟨", weight: 1.2},
-      { shelf: "#tofu-shelf", name: "しいたけ", emoji: "🟨", weight: 5},
-      { shelf: "#tofu-shelf", name: "エリンギ", emoji: "🟨", weight: 5},
-      { shelf: "#tofu-shelf", name: "山クラゲ", emoji: "🟨", weight: 2},
-      { shelf: "#tofu-shelf", name: "たけのこ", emoji: "🟨", weight: 8},
-      { shelf: "#tofu-shelf", name: "マッシュルーム", emoji: "🟨", weight: 9},
-      { shelf: "#tofu-shelf", name: "たけのこの穂", emoji: "🟨", weight: 12},
+
+      { shelf: "#3_shelf", name: "れんこん", emoji: "蓮", image: "lotus-root.png", weight: 6 },
+      { shelf: "#3_shelf", name: "湯葉", emoji: "🟨", image: "yuba.png", weight: 1},
+      { shelf: "#3_shelf", name: "板春雨", emoji: "🟨", image: "flat-glass-noodles.png", weight: 15},
+      { shelf: "#3_shelf", name: "牛すじ麺", emoji: "🟨", image: "beef-tendon-noodles.png", weight: 4},
+      { shelf: "#3_shelf", name: "じゃがいもワイド春雨", emoji: "🟨", image: "wide-potato-noodles.png", weight: 15},
+      { shelf: "#3_shelf", name: "とうもろこし麺", emoji: "🟨", image: "corn-noodles.png", weight: 3},
+      { shelf: "#3_shelf", name: "さつまいも春雨", emoji: "🟨", image: "sweet-potato-noodles.png", weight: 3}, 
+      { shelf: "#3_shelf", name: "山クラゲ", emoji: "🟨", image: "stem-lettuce.png", weight: 2},
+      { shelf: "#3_shelf", name: "たけのこ", emoji: "🟨", image: "bamboo-shoot.png", weight: 8},
+      { shelf: "#3_shelf", name: "マッシュルーム", emoji: "🟨", image: "button-mushroom.png", weight: 9},
+      { shelf: "#3_shelf", name: "たけのこの穂", emoji: "🟨", image: "bamboo-shoot-tips.png", weight: 12},
+      { shelf: "#3_shelf", name: "うずら卵", emoji: "🍞", image: "quail-eggs.png", weight: 10},
+      { shelf: "#3_shelf", name: "結び昆布", emoji: "🍞", image: "kelp-knots.png", weight: 4},
+      { shelf: "#3_shelf", name: "花形ブンモジャ", emoji: "🍞", image: "flower-bunmoja.png", weight: 22},
+      { shelf: "#3_shelf", name: "刀削麺", emoji: "🍜", image: "knife-cut-noodles.png", weight: 7 },
+      { shelf: "#3_shelf", name: "山芋", emoji: "🥦", image: "mountain-yam.png", weight: 8},
+      { shelf: "#3_shelf", name: "ヤングコーン", emoji: "🥦", image: "baby-corn.png", weight: 14},
       
       
-      { shelf: "#tofu-shelf", name: "湯葉", emoji: "🟨", weight: 1},
-      { shelf: "#tofu-shelf", name: "板春雨", emoji: "🟨", weight: 15},
-      { shelf: "#tofu-shelf", name: "じゃがいもワイド春雨", emoji: "🟨", weight: 15},
-      { shelf: "#tofu-shelf", name: "とうもろこし麺", emoji: "🟨", weight: 3},
-      { shelf: "#tofu-shelf", name: "さつまいも春雨", emoji: "🟨", weight: 3},
+      
+      { shelf: "#4-1_shelf", name: "魚団子", emoji: "🥩", image: "fish-balls.png", weight: 18 },
+      { shelf: "#4-1_shelf", name: "虹団子", emoji: "🥩", image: "rainbow-roll-dumplings.png", weight: 23 },
+      { shelf: "#4-1_shelf", name: "エビ団子", emoji: "🥩", image: "shrimp-balls.png", weight: 14 },
+      { shelf: "#4-1_shelf", name: "チーズ魚豆腐", emoji: "🥩", image: "cheese-fish-tofu.png", weight: 20 },
+      { shelf: "#4-1_shelf", name: "舞茸入り肉団子", emoji: "🥩", image: "maitake-meatballs.png", weight: 18 },
+      { shelf: "#4-1_shelf", name: "エビ入り巾着", emoji: "🥩", image: "shrimp-tofu-pouch.png", weight: 25 },
+      { shelf: "#4-1_shelf", name: "オクラ入り団子", emoji: "🥩", image: "okra-fish-balls.png", weight: 20 },
+      { shelf: "#4-1_shelf", name: "スパム", emoji: "🍞", image: "luncheon-meat.png", weight: 50},
+      { shelf: "#4-1_shelf", name: "ソーセージ", emoji: "🥩", image: "sausages.png", weight: 10 },
+      { shelf: "#4-1_shelf", name: "牛すじ", emoji: "🍞", image: "beef-tendon.png", weight: 5},
+      { shelf: "#4-1_shelf", name: "豚肉", emoji: "🍞", image: "pork-slices.png", weight: 20},
+      { shelf: "#4-1_shelf", name: "ラム肉", emoji: "🍞", image: "lamb-slices.png", weight: 20},
+      { shelf: "#4-1_shelf", name: "水餃子", emoji: "🍞", image: "boiled-dumplings.png", weight: 15},
+      { shelf: "#4-1_shelf", name: "小籠包", emoji: "🍞", image: "xiaolongbao.png", weight: 30},
+      { shelf: "#4-1_shelf", name: "ちくわ", emoji: "🍞", image: "chikuwa.png", weight: 10},
+      { shelf: "#4-1_shelf", name: "オクラ", emoji: "🥦", image: "okra.png", weight: 10},
+      { shelf: "#4-1_shelf", name: "白身魚", emoji: "🍞", image: "white-fish.png", weight: 25},
+      { shelf: "#4-1_shelf", name: "エビ", emoji: "🍞", image: "whole-shrimp.png", weight: 25},
+      { shelf: "#4-1_shelf", name: "ベビーイカ", emoji: "🍞", image: "baby-squid.png", weight: 15},
+      { shelf: "#4-1_shelf", name: "子タコ", emoji: "🍞", image: "baby-octopus.png", weight: 50},
+
+      
+
+      { shelf: "#4-2_shelf", name: "鶏団子", emoji: "🥩", image: "chicken-balls.png", weight: 20 },
+      { shelf: "#4-2_shelf", name: "サーカス", emoji: "🍡", image: "rainbow-balls.png", weight: 22},
+      { shelf: "#4-2_shelf", name: "イカボール", emoji: "🥩", image: "squid-balls.png", weight: 15 },
+      { shelf: "#4-2_shelf", name: "チーズもち", emoji: "🥩", image: "cheese-mochi.png", weight: 14 },
+      { shelf: "#4-2_shelf", name: "軟骨入り肉団子", emoji: "🥩", image: "cartilage-meatballs.png", weight: 20 },
+      { shelf: "#4-2_shelf", name: "QQボール", emoji: "🥩", image: "qq-balls.png", weight: 20 },
+      { shelf: "#4-2_shelf", name: "カニカマ", emoji: "🥩", image: "crab-sticks.png", weight: 15 },
+      { shelf: "#4-2_shelf", name: "牛ハチノス", emoji: "🍞", image: "beef-tripe.png", weight: 6},
+      { shelf: "#4-2_shelf", name: "牛肉", emoji: "🍞", image: "beef-slices.png", weight: 20},
+      { shelf: "#4-2_shelf", name: "鶏肉", emoji: "🍞", image: "chicken.png", weight: 4},
+      { shelf: "#4-2_shelf", name: "ベーコン", emoji: "🍞", image: "bacon.png", weight: 9},
+      { shelf: "#4-2_shelf", name: "鴨の血", emoji: "🍞", image: "duck-blood.png", weight: 20},
+      { shelf: "#4-2_shelf", name: "えび餃子", emoji: "🍞", image: "shrimp-dumplings.png", weight: 20},
+      { shelf: "#4-2_shelf", name: "厚揚げ", emoji: "🍞", image: "atsuage.png", weight: 18},
+      { shelf: "#4-2_shelf", name: "かぼちゃ", emoji: "🥦", image: "kabocha.png", weight: 21},
+      { shelf: "#4-2_shelf", name: "冬瓜", emoji: "🥦", image: "winter-melon.png", weight: 17},
+      { shelf: "#4-2_shelf", name: "コーン", emoji: "🍞", image: "corn-rounds.png", weight: 34},
+      { shelf: "#4-2_shelf", name: "むきえび", emoji: "🍞", image: "peeled-shrimp.png", weight: 9},
+      { shelf: "#4-2_shelf", name: "花咲イカ", emoji: "🍞", image: "flower-squid.png", weight: 13},
+      { shelf: "#4-2_shelf", name: "ホタテ", emoji: "🍞", image: "scallops.png", weight: 9},
+      
+     
+      
+      
+
+      
+
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
 
 
-      { shelf: "#protein-shelf", name: "サーカス", emoji: "🍡", weight: 22},
-      { shelf: "#protein-shelf", name: "豚肉", emoji: "🥩", weight: 10 },
-      { shelf: "#protein-shelf", name: "鶏団子", emoji: "🥩", weight: 20 },
-      { shelf: "#protein-shelf", name: "魚団子", emoji: "🥩", weight: 18 },
-      { shelf: "#protein-shelf", name: "エビ団子", emoji: "🥩", weight: 14 },
-      { shelf: "#protein-shelf", name: "イカボール", emoji: "🥩", weight: 15 },
-      { shelf: "#protein-shelf", name: "チーズもち", emoji: "🥩", weight: 14 },
-      { shelf: "#protein-shelf", name: "虹団子", emoji: "🥩", weight: 23 },
-      { shelf: "#protein-shelf", name: "チーズ魚豆腐", emoji: "🥩", weight: 20 },
-      { shelf: "#protein-shelf", name: "舞茸入り肉団子", emoji: "🥩", weight: 18 },
-      { shelf: "#protein-shelf", name: "軟骨入り肉団子", emoji: "🥩", weight: 20 },
-      { shelf: "#protein-shelf", name: "エビ入り巾着", emoji: "🥩", weight: 25 },
-      { shelf: "#protein-shelf", name: "QQボール", emoji: "🥩", weight: 20 },
-      { shelf: "#protein-shelf", name: "オクラ入り団子", emoji: "🥩", weight: 20 },
-      { shelf: "#protein-shelf", name: "ソーセージ", emoji: "🥩", weight: 8 },
-      { shelf: "#protein-shelf", name: "カニカマ", emoji: "🥩", weight: 15 },
-      { shelf: "#protein-shelf", name: "揚げパン", emoji: "🍞", weight: 25 },
-      { shelf: "#protein-shelf", name: "もち", emoji: "🍞", weight: 5 },
-      { shelf: "#protein-shelf", name: "油揚げ", emoji: "🍞", weight: 13},
-      { shelf: "#protein-shelf", name: "トッポギ", emoji: "🍞", weight: 10},
-      { shelf: "#protein-shelf", name: "うずら卵", emoji: "🍞", weight: 10},
-      { shelf: "#protein-shelf", name: "結び昆布", emoji: "🍞", weight: 4},
-      { shelf: "#protein-shelf", name: "花形ブンモジャ", emoji: "🍞", weight: 22},
-      { shelf: "#protein-shelf", name: "牛すじ", emoji: "🍞", weight: 5},
-      { shelf: "#protein-shelf", name: "牛ハチノス", emoji: "🍞", weight: 6},
-      { shelf: "#protein-shelf", name: "豚肉", emoji: "🍞", weight: 20},
-      { shelf: "#protein-shelf", name: "牛肉", emoji: "🍞", weight: 20},
-      { shelf: "#protein-shelf", name: "ラム肉", emoji: "🍞", weight: 20},
-      { shelf: "#protein-shelf", name: "ベーコン", emoji: "🍞", weight: 9},
-      { shelf: "#protein-shelf", name: "鴨の血", emoji: "🍞", weight: 20},
-      { shelf: "#protein-shelf", name: "ベビーイカ", emoji: "🍞", weight: 15},
-      { shelf: "#protein-shelf", name: "水餃子", emoji: "🍞", weight: 15},
-      { shelf: "#protein-shelf", name: "ホタテ", emoji: "🍞", weight: 9},
-      { shelf: "#protein-shelf", name: "小籠包", emoji: "🍞", weight: 30},
-      { shelf: "#protein-shelf", name: "白身魚", emoji: "🍞", weight: 25},
-      { shelf: "#protein-shelf", name: "花咲イカ", emoji: "🍞", weight: 13},
-      { shelf: "#protein-shelf", name: "ちくわ", emoji: "🍞", weight: 10},
-      { shelf: "#protein-shelf", name: "厚揚げ", emoji: "🍞", weight: 18},
-      { shelf: "#protein-shelf", name: "エビ", emoji: "🍞", weight: 25},
-      { shelf: "#protein-shelf", name: "コーン", emoji: "🍞", weight: 34},
-      { shelf: "#protein-shelf", name: "むきえび", emoji: "🍞", weight: 9},
 
 
 
-
-
-      { shelf: "#noodle-shelf", name: "インスタントラーメン", emoji: "🍜", weight: 60 },
-      { shelf: "#noodle-shelf", name: "刀削麺", emoji: "🍜", weight: 7 },
+      
+      
 
 
     ];
 
-    function createIngredient({ shelf, name, emoji, weight, custom = false }) {
+    function setupDrag(button, addIngredient) {
+      let gesture = null;
+      let suppressClick = false;
+
+      function start(x, y, touchId) {
+        if (gesture) return;
+        const current = { x, y, startX: x, startY: y, touchId, active: false, ghost: null, frame: 0 };
+        gesture = current;
+        current.timer = setTimeout(() => {
+          if (gesture !== current) return;
+          current.active = true;
+          current.ghost = button.querySelector(".ingredient-emoji").cloneNode(true);
+          current.ghost.classList.add("drag-ghost");
+          document.body.append(current.ghost);
+          document.body.classList.add("dragging-ingredient");
+          move(x, y);
+          scrollAtEdge();
+        }, 350);
+      }
+
+      function move(x, y) {
+        if (!gesture) return;
+        gesture.x = x;
+        gesture.y = y;
+        if (!gesture.active && Math.hypot(x - gesture.startX, y - gesture.startY) > 10) {
+          finish(false);
+          return;
+        }
+        if (gesture.active) {
+          gesture.ghost.style.left = `${x}px`;
+          gesture.ghost.style.top = `${y}px`;
+          const target = document.elementFromPoint(x, y);
+          bowlVessel.classList.toggle("drop-target", !!target && bowlVessel.contains(target));
+        }
+      }
+
+      function scrollAtEdge() {
+        if (!gesture || !gesture.active) return;
+        const edge = 70;
+        const speed = gesture.y < edge ? -10 : gesture.y > window.innerHeight - edge ? 10 : 0;
+        if (speed) {
+          window.scrollBy(0, speed);
+          move(gesture.x, gesture.y);
+        }
+        gesture.frame = requestAnimationFrame(scrollAtEdge);
+      }
+
+      function finish(drop) {
+        if (!gesture) return false;
+        const current = gesture;
+        clearTimeout(current.timer);
+        cancelAnimationFrame(current.frame);
+        const target = current.active && document.elementFromPoint(current.x, current.y);
+        if (drop && target && bowlVessel.contains(target)) addIngredient();
+        if (current.ghost) current.ghost.remove();
+        bowlVessel.classList.remove("drop-target");
+        document.body.classList.remove("dragging-ingredient");
+        gesture = null;
+        return current.active;
+      }
+
+      button.addEventListener("dragstart", event => event.preventDefault());
+      button.addEventListener("contextmenu", event => event.preventDefault());
+      button.addEventListener("click", event => {
+        if (suppressClick) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          suppressClick = false;
+        }
+      }, true);
+      button.addEventListener("mousedown", event => {
+        if (event.button === 0) start(event.clientX, event.clientY, null);
+      });
+      window.addEventListener("mousemove", event => {
+        if (gesture && gesture.touchId === null) move(event.clientX, event.clientY);
+      });
+      window.addEventListener("mouseup", event => {
+        if (gesture && gesture.touchId === null) {
+          move(event.clientX, event.clientY);
+          if (finish(true)) {
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+          }
+        }
+      });
+      button.addEventListener("touchstart", event => {
+        if (event.touches.length === 1) {
+          const touch = event.changedTouches[0];
+          start(touch.clientX, touch.clientY, touch.identifier);
+        }
+      }, { passive: true });
+      window.addEventListener("touchmove", event => {
+        if (!gesture || gesture.touchId === null) return;
+        const touch = [...event.changedTouches].find(item => item.identifier === gesture.touchId);
+        if (!touch) return;
+        if (gesture.active) event.preventDefault();
+        move(touch.clientX, touch.clientY);
+      }, { passive: false });
+      window.addEventListener("touchend", event => {
+        if (!gesture || gesture.touchId === null) return;
+        const touch = [...event.changedTouches].find(item => item.identifier === gesture.touchId);
+        if (!touch) return;
+        move(touch.clientX, touch.clientY);
+        if (gesture && gesture.active) event.preventDefault();
+        finish(true);
+      }, { passive: false });
+      window.addEventListener("touchcancel", () => {
+        if (gesture && gesture.touchId !== null) finish(false);
+      });
+    }
+
+    function createIngredient({ shelf, name, emoji, image, weight }) {
       const card = document.createElement("article");
-      card.className = custom ? "ingredient-card custom-ingredient" : "ingredient-card";
+      card.className = "ingredient-card";
       card.dataset.emoji = emoji;
-      const getName = () => customNameInput?.value.trim() || name || "追加した具材";
+      card.dataset.weight = String(weight);
+      if (image) {
+        card.dataset.image = image;
+      }
 
       const pickButton = document.createElement("button");
       pickButton.className = "pick-button";
@@ -203,79 +345,28 @@
       const emojiElement = document.createElement("span");
       emojiElement.className = "ingredient-emoji";
       emojiElement.setAttribute("aria-hidden", "true");
-      emojiElement.textContent = emoji;
-
-      let label;
-      let customNameInput;
-      if (custom) {
-        customNameInput = document.createElement("input");
-        customNameInput.className = "ingredient-label-input";
-        customNameInput.type = "text";
-        customNameInput.placeholder = "具材名";
-        customNameInput.value = name;
-        customNameInput.setAttribute("aria-label", "具材名");
-        label = document.createElement("span");
-        label.className = "ingredient-label";
-        label.textContent = "タップして追加";
+      if (image) {
+        const illustration = document.createElement("img");
+        illustration.className = "ingredient-image";
+        illustration.src = image;
+        illustration.alt = "";
+        emojiElement.append(illustration);
       } else {
-        label = document.createElement("span");
-        label.className = "ingredient-label";
-        label.textContent = name;
+        emojiElement.textContent = emoji;
       }
+
+      const label = document.createElement("span");
+      label.className = "ingredient-label";
+      label.textContent = name;
       pickButton.append(emojiElement, label);
 
-      const weightSetting = document.createElement(custom ? "label" : "div");
-      weightSetting.className = "weight-setting";
-      weightSetting.append(document.createTextNode(custom ? "約" : "1個 約"));
-      let weightInput;
-      if (custom) {
-        weightInput = document.createElement("input");
-        weightInput.className = "ingredient-weight";
-        weightInput.type = "number";
-        weightInput.min = "0";
-        weightInput.step = "0.1";
-        weightInput.inputMode = "decimal";
-        weightInput.value = String(weight);
-        weightInput.setAttribute("aria-label", `${getName()}の1個あたりの重さ（g）`);
-        weightSetting.append(weightInput, document.createTextNode("g"));
-      } else {
-        card.dataset.weight = String(weight);
-        weightSetting.append(document.createTextNode(`${weight}g`));
-      }
-
-      const quantityControl = document.createElement("div");
-      quantityControl.className = "quantity-control";
-      const minusButton = document.createElement("button");
-      minusButton.type = "button";
-      minusButton.textContent = "−";
-      minusButton.setAttribute("aria-label", `${getName()}を1つ減らす`);
       const quantityInput = document.createElement("input");
       quantityInput.className = "ingredient-quantity";
-      quantityInput.type = "number";
-      quantityInput.min = "0";
-      quantityInput.step = "1";
-      quantityInput.inputMode = "numeric";
+      quantityInput.type = "hidden";
       quantityInput.value = "0";
-      quantityInput.setAttribute("aria-label", `${getName()}の個数`);
-      const plusButton = document.createElement("button");
-      plusButton.type = "button";
-      plusButton.textContent = "+";
-      plusButton.setAttribute("aria-label", `${getName()}を1つ追加`);
-      quantityControl.append(minusButton, quantityInput, plusButton);
-      pickButton.setAttribute("aria-label", `${getName()}を選んで1つ追加`);
-      if (customNameInput) {
-        card.append(customNameInput);
-        customNameInput.addEventListener("input", () => {
-          pickButton.setAttribute("aria-label", `${getName()}を選んで1つ追加`);
-          weightInput.setAttribute("aria-label", `${getName()}の1個あたりの重さ（g）`);
-          minusButton.setAttribute("aria-label", `${getName()}を1つ減らす`);
-          quantityInput.setAttribute("aria-label", `${getName()}の個数`);
-          plusButton.setAttribute("aria-label", `${getName()}を1つ追加`);
-          updateTotal();
-        });
-      }
-      card.append(pickButton, weightSetting, quantityControl);
-      document.querySelector(shelf).append(card);
+      pickButton.setAttribute("aria-label", `${name}を選んで1つ追加`);
+      card.append(pickButton, quantityInput);
+      document.getElementById(shelf.slice(1)).append(card);
 
       function setQuantity(nextQuantity) {
         quantityInput.value = String(Math.max(0, Math.floor(nextQuantity) || 0));
@@ -283,12 +374,7 @@
       }
 
       pickButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
-      plusButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
-      minusButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) - 1));
-      quantityInput.addEventListener("input", updateTotal);
-      if (weightInput) {
-        weightInput.addEventListener("input", updateTotal);
-      }
+      setupDrag(pickButton, () => setQuantity(Number(quantityInput.value) + 1));
     }
 
     function renderBowl() {
@@ -296,21 +382,29 @@
       const selected = [];
       document.querySelectorAll(".ingredient-card").forEach((card) => {
         const quantity = Math.max(0, Math.floor(Number(card.querySelector(".ingredient-quantity").value) || 0));
-        const labelInput = card.querySelector(".ingredient-label-input");
-        const label = labelInput ? labelInput.value.trim() : card.querySelector(".ingredient-label").textContent;
+        const label = card.querySelector(".ingredient-label").textContent;
         for (let index = 0; index < quantity; index += 1) {
-          selected.push({ emoji: card.dataset.emoji, label });
+          selected.push({ emoji: card.dataset.emoji, image: card.dataset.image, label, card });
         }
       });
 
       const visibleCount = Math.min(selected.length, 36);
       for (let index = 0; index < visibleCount; index += 1) {
-        const piece = document.createElement("span");
+        const piece = document.createElement("button");
         const item = selected[index];
+        piece.type = "button";
         piece.className = "bowl-piece";
-        piece.textContent = item.emoji;
-        piece.setAttribute("role", "img");
-        piece.setAttribute("aria-label", item.label);
+        if (item.image) {
+          const illustration = document.createElement("img");
+          illustration.className = "bowl-image";
+          illustration.src = item.image;
+          illustration.alt = "";
+          piece.append(illustration);
+        } else {
+          piece.textContent = item.emoji;
+        }
+        piece.setAttribute("aria-label", `${item.label}を1つ取り出す`);
+        piece.addEventListener("click", () => removeIngredient(item.card));
         piece.style.left = `${8 + ((index * 37 + 13) % 76)}%`;
         piece.style.top = `${5 + ((index * 23 + Math.floor(index / 3) * 11) % 67)}%`;
         piece.style.transform = `rotate(${(index * 29) % 50 - 25}deg)`;
@@ -320,12 +414,37 @@
 
       bowlEmpty.hidden = selected.length > 0;
       bowlCount.textContent = selected.length > 0
-        ? `具材 ${selected.length}個`
+        ? `具材 ${selected.length}個（タップで取り出す）`
         : "まだ具材が入っていません";
       bowlOverflow.hidden = selected.length <= visibleCount;
       if (selected.length > visibleCount) {
         bowlOverflow.textContent = `ほか ${selected.length - visibleCount}個`;
       }
+      selectedIngredients.replaceChildren();
+      const cards = new Set(selected.map(item => item.card));
+      cards.forEach(card => {
+        const item = selected.find(entry => entry.card === card);
+        const quantity = card.querySelector(".ingredient-quantity").value;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `${item.label} ${quantity}個 −`;
+        button.setAttribute("aria-label", `${item.label}を1つ取り出す（残り${quantity}個）`);
+        button.addEventListener("click", () => {
+          removeIngredient(card);
+          const next = [...selectedIngredients.children].find(element => element.dataset.cardId === card.dataset.cardId);
+          if (next) next.focus();
+        });
+        if (!card.dataset.cardId) card.dataset.cardId = String(ingredientId++);
+        button.dataset.cardId = card.dataset.cardId;
+        selectedIngredients.append(button);
+      });
+    }
+
+    let ingredientId = 0;
+    function removeIngredient(card) {
+      const input = card.querySelector(".ingredient-quantity");
+      input.value = String(Math.max(0, Number(input.value) - 1));
+      updateTotal();
     }
 
     function updateTotal() {
@@ -336,9 +455,8 @@
 
       document.querySelectorAll(".ingredient-card").forEach((card) => {
         const quantityInput = card.querySelector(".ingredient-quantity");
-        const weightInput = card.querySelector(".ingredient-weight");
         const quantity = Number(quantityInput.value);
-        const weightValue = weightInput ? weightInput.value : card.dataset.weight;
+        const weightValue = card.dataset.weight;
         const itemWeight = Number(weightValue);
         const hasQuantity = quantityInput.value !== "" && Number.isInteger(quantity) && quantity >= 0;
         const hasWeight = weightValue !== "" && weightValue !== undefined && Number.isFinite(itemWeight) && itemWeight >= 0;
@@ -380,16 +498,6 @@
 
     priceInput.addEventListener("input", updateTotal);
     budgetInput.addEventListener("input", updateTotal);
-    document.querySelector("#add-ingredient").addEventListener("click", () => {
-      createIngredient({
-        shelf: "#noodle-shelf",
-        name: "",
-        emoji: "🥢",
-        weight: "",
-        custom: true
-      });
-    });
-
     presets.forEach(createIngredient);
     updateTotal();
   </script>
