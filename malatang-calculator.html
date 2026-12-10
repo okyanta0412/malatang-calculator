@@ -310,6 +310,9 @@
           start(touch.clientX, touch.clientY, touch.identifier);
         }
       }, { passive: true });
+      window.addEventListener("touchstart", event => {
+        if (gesture && gesture.touchId !== null && event.touches.length > 1) finish(false);
+      }, { passive: true });
       window.addEventListener("touchmove", event => {
         if (!gesture || gesture.touchId === null) return;
         const touch = [...event.changedTouches].find(item => item.identifier === gesture.touchId);
@@ -322,8 +325,11 @@
         const touch = [...event.changedTouches].find(item => item.identifier === gesture.touchId);
         if (!touch) return;
         move(touch.clientX, touch.clientY);
-        if (gesture && gesture.active) event.preventDefault();
+        if (!gesture) return;
+        const wasDragging = gesture.active;
+        if (event.cancelable) event.preventDefault();
         finish(true);
+        if (!wasDragging && event.cancelable) button.click();
       }, { passive: false });
       window.addEventListener("touchcancel", () => {
         if (gesture && gesture.touchId !== null) finish(false);
