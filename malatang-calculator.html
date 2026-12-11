@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>自己流麻辣湯</title>
-  <link rel="stylesheet" href="malatang-calculator.css?v=20261211-1">
+  <link rel="stylesheet" href="malatang-calculator.css?v=20261211-2">
 </head>
 <body>
   <main>
@@ -16,14 +16,14 @@
     <section class="price-settings" aria-label="お店の単価">
       <div>
         <label for="price">お店の単価（円 / 100g）</label>
-        <input id="price" type="number" min="0" step="1" inputmode="decimal" placeholder="例：350">
+        <input id="price" type="number" min="0" step="1" inputmode="decimal" placeholder="例：400">
       </div>
     </section>
 
     <section class="fridge-section" aria-labelledby="fridge-title">
       <div class="section-heading">
         <h2 id="fridge-title">具材を選ぶ</h2>
-        <p>タップで追加・長押しでボウルへ</p>
+        <p>タップで追加</p>
       </div>
 
       <div class="fridge" tabindex="0" role="region" aria-label="具材の棚。横にスクロールすると全段が一緒に動きます">
@@ -75,7 +75,7 @@
     const bowlEmpty = document.querySelector("#bowl-empty");
     const bowlCount = document.querySelector("#bowl-count");
     const bowlOverflow = document.querySelector("#bowl-overflow");
-    const bowlVessel = document.querySelector(".bowl-vessel");
+    const bowlItems = [];
 
     const presets = [
       { shelf: "#1_shelf", name: "ほうれん草", emoji: "🥬", image: "spinach.png", weight: 8 },
@@ -84,6 +84,7 @@
       { shelf: "#1_shelf", name: "小松菜", emoji: "🥬", image: "komatsuna.png", weight: 7 },
       { shelf: "#1_shelf", name: "ブロッコリー", emoji: "🥬", image: "broccoli.png", weight: 10 },
       { shelf: "#1_shelf", name: "キャベツ", emoji: "🥬", image: "cabbage.png", weight: 18 },
+      { shelf: "#1_shelf", name: "レタス", emoji: "🥦", image: "lettuce.png", weight: 30},
       { shelf: "#1_shelf", name: "ロメレタス", emoji: "🥬", image: "romaine-lettuce.png", weight: 22 },
       { shelf: "#1_shelf", name: "パクチー", emoji: "🥬", image: "cilantro.png", weight: 8 },
       { shelf: "#1_shelf", name: "豆苗", emoji: "🥬", image: "pea-shoots.png", weight: 1 },
@@ -95,7 +96,6 @@
       { shelf: "#2_shelf", name: "大豆もやし", emoji: "🥦", image: "soybean-sprouts.png", weight: 1.5 },
       { shelf: "#2_shelf", name: "もやし", emoji: "🥦", image: "bean-sprouts.png", weight: 0.8 },
       { shelf: "#2_shelf", name: "水菜", emoji: "🥦", image: "mizuna.png", weight: 4},
-      { shelf: "#2_shelf", name: "レタス", emoji: "🥦", image: "lettuce.png", weight: 30},
       { shelf: "#2_shelf", name: "カリフラワー", emoji: "🥦", image: "cauliflower.png", weight: 18},
       { shelf: "#2_shelf", name: "きくらげ", emoji: "⚫️", image: "wood-ear.png", weight: 6},
       { shelf: "#2_shelf", name: "白きくらげ", emoji: "⚪️", image: "white-wood-ear.png", weight: 10},
@@ -210,123 +210,6 @@
 
     ];
 
-    function setupDrag(button, addIngredient) {
-      let gesture = null;
-      let suppressClick = false;
-
-      function start(x, y, touchId) {
-        if (gesture) return;
-        const current = { x, y, startX: x, startY: y, touchId, active: false, ghost: null, frame: 0 };
-        gesture = current;
-        current.timer = setTimeout(() => {
-          if (gesture !== current) return;
-          current.active = true;
-          current.ghost = button.querySelector(".ingredient-emoji").cloneNode(true);
-          current.ghost.classList.add("drag-ghost");
-          document.body.append(current.ghost);
-          document.body.classList.add("dragging-ingredient");
-          move(x, y);
-          scrollAtEdge();
-        }, 350);
-      }
-
-      function move(x, y) {
-        if (!gesture) return;
-        gesture.x = x;
-        gesture.y = y;
-        if (!gesture.active && Math.hypot(x - gesture.startX, y - gesture.startY) > 10) {
-          finish(false);
-          return;
-        }
-        if (gesture.active) {
-          gesture.ghost.style.left = `${x}px`;
-          gesture.ghost.style.top = `${y}px`;
-          const target = document.elementFromPoint(x, y);
-          bowlVessel.classList.toggle("drop-target", !!target && bowlVessel.contains(target));
-        }
-      }
-
-      function scrollAtEdge() {
-        if (!gesture || !gesture.active) return;
-        const edge = 70;
-        const speed = gesture.y < edge ? -10 : gesture.y > window.innerHeight - edge ? 10 : 0;
-        if (speed) {
-          window.scrollBy(0, speed);
-          move(gesture.x, gesture.y);
-        }
-        gesture.frame = requestAnimationFrame(scrollAtEdge);
-      }
-
-      function finish(drop) {
-        if (!gesture) return false;
-        const current = gesture;
-        clearTimeout(current.timer);
-        cancelAnimationFrame(current.frame);
-        const target = current.active && document.elementFromPoint(current.x, current.y);
-        if (drop && target && bowlVessel.contains(target)) addIngredient();
-        if (current.ghost) current.ghost.remove();
-        bowlVessel.classList.remove("drop-target");
-        document.body.classList.remove("dragging-ingredient");
-        gesture = null;
-        return current.active;
-      }
-
-      button.addEventListener("dragstart", event => event.preventDefault());
-      button.addEventListener("contextmenu", event => event.preventDefault());
-      button.addEventListener("click", event => {
-        if (suppressClick) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          suppressClick = false;
-        }
-      }, true);
-      button.addEventListener("mousedown", event => {
-        if (event.button === 0) start(event.clientX, event.clientY, null);
-      });
-      window.addEventListener("mousemove", event => {
-        if (gesture && gesture.touchId === null) move(event.clientX, event.clientY);
-      });
-      window.addEventListener("mouseup", event => {
-        if (gesture && gesture.touchId === null) {
-          move(event.clientX, event.clientY);
-          if (finish(true)) {
-            suppressClick = true;
-            setTimeout(() => { suppressClick = false; }, 0);
-          }
-        }
-      });
-      button.addEventListener("touchstart", event => {
-        if (event.touches.length === 1) {
-          const touch = event.changedTouches[0];
-          start(touch.clientX, touch.clientY, touch.identifier);
-        }
-      }, { passive: true });
-      window.addEventListener("touchstart", event => {
-        if (gesture && gesture.touchId !== null && event.touches.length > 1) finish(false);
-      }, { passive: true });
-      window.addEventListener("touchmove", event => {
-        if (!gesture || gesture.touchId === null) return;
-        const touch = [...event.changedTouches].find(item => item.identifier === gesture.touchId);
-        if (!touch) return;
-        if (gesture.active) event.preventDefault();
-        move(touch.clientX, touch.clientY);
-      }, { passive: false });
-      window.addEventListener("touchend", event => {
-        if (!gesture || gesture.touchId === null) return;
-        const touch = [...event.changedTouches].find(item => item.identifier === gesture.touchId);
-        if (!touch) return;
-        move(touch.clientX, touch.clientY);
-        if (!gesture) return;
-        const wasDragging = gesture.active;
-        if (event.cancelable) event.preventDefault();
-        finish(true);
-        if (!wasDragging && event.cancelable) button.click();
-      }, { passive: false });
-      window.addEventListener("touchcancel", () => {
-        if (gesture && gesture.touchId !== null) finish(false);
-      });
-    }
-
     function createIngredient({ shelf, name, emoji, image, weight }) {
       const card = document.createElement("article");
       card.className = "ingredient-card";
@@ -355,6 +238,7 @@
       const label = document.createElement("span");
       label.className = "ingredient-label";
       label.textContent = name;
+      label.style.setProperty("--name-length", Array.from(name).length);
       pickButton.append(emojiElement, label);
 
       const quantityInput = document.createElement("input");
@@ -383,7 +267,28 @@
       document.getElementById(shelf.slice(1)).append(card);
 
       function setQuantity(nextQuantity) {
-        quantityInput.value = String(Math.max(0, Math.floor(nextQuantity) || 0));
+        const quantity = Math.max(0, Math.floor(nextQuantity) || 0);
+        const current = Number(quantityInput.value);
+        for (let index = current; index < quantity; index += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.sqrt(Math.random());
+          bowlItems.push({
+            card,
+            left: 50 + 30 * radius * Math.cos(angle),
+            top: 50 + 20 * radius * Math.sin(angle),
+            rotation: Math.random() * 50 - 25,
+            element: null
+          });
+        }
+        for (let index = current; index > quantity; index -= 1) {
+          let itemIndex = bowlItems.length - 1;
+          while (itemIndex >= 0 && bowlItems[itemIndex].card !== card) itemIndex -= 1;
+          if (itemIndex !== -1) {
+            const [item] = bowlItems.splice(itemIndex, 1);
+            item.element?.remove();
+          }
+        }
+        quantityInput.value = String(quantity);
         updateTotal();
       }
 
@@ -396,60 +301,58 @@
         if (Number(quantityInput.value) === 0) pickButton.focus();
       });
       plusButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
-      setupDrag(pickButton, () => setQuantity(Number(quantityInput.value) + 1));
     }
 
     function renderBowl() {
-      bowlContents.replaceChildren();
-      const selected = [];
       document.querySelectorAll(".ingredient-card").forEach((card) => {
         const quantity = Math.max(0, Math.floor(Number(card.querySelector(".ingredient-quantity").value) || 0));
-        const label = card.querySelector(".ingredient-label").textContent;
         const controls = card.querySelector(".ingredient-controls");
         card.classList.toggle("is-selected", quantity > 0);
         controls.hidden = quantity === 0;
         controls.querySelector(".ingredient-count").textContent = String(quantity);
-        for (let index = 0; index < quantity; index += 1) {
-          selected.push({ emoji: card.dataset.emoji, image: card.dataset.image, label, card });
-        }
       });
 
-      const visibleCount = Math.min(selected.length, 36);
+      const visibleCount = Math.min(bowlItems.length, 36);
       for (let index = 0; index < visibleCount; index += 1) {
+        const item = bowlItems[index];
+        if (item.element) continue;
         const piece = document.createElement("button");
-        const item = selected[index];
         piece.type = "button";
         piece.className = "bowl-piece";
-        if (item.image) {
+        if (item.card.dataset.image) {
           const illustration = document.createElement("img");
           illustration.className = "bowl-image";
-          illustration.src = item.image;
+          illustration.src = item.card.dataset.image;
           illustration.alt = "";
           piece.append(illustration);
         } else {
-          piece.textContent = item.emoji;
+          piece.textContent = item.card.dataset.emoji;
         }
-        piece.setAttribute("aria-label", `${item.label}を1つ取り出す`);
-        piece.addEventListener("click", () => removeIngredient(item.card));
-        piece.style.left = `${8 + ((index * 37 + 13) % 76)}%`;
-        piece.style.top = `${5 + ((index * 23 + Math.floor(index / 3) * 11) % 67)}%`;
-        piece.style.transform = `rotate(${(index * 29) % 50 - 25}deg)`;
-        piece.style.zIndex = String(index + 1);
+        piece.setAttribute("aria-label", `${item.card.querySelector(".ingredient-label").textContent}を1つ取り出す`);
+        piece.addEventListener("click", () => removeIngredient(item));
+        piece.style.left = `${item.left}%`;
+        piece.style.top = `${item.top}%`;
+        piece.style.transform = `translate(-50%, -50%) rotate(${item.rotation}deg)`;
+        item.element = piece;
         bowlContents.append(piece);
       }
 
-      bowlEmpty.hidden = selected.length > 0;
-      bowlCount.textContent = selected.length > 0
-        ? `具材 ${selected.length}個（タップで取り出す）`
+      bowlEmpty.hidden = bowlItems.length > 0;
+      bowlCount.textContent = bowlItems.length > 0
+        ? `具材 ${bowlItems.length}個（タップで取り出す）`
         : "まだ具材が入っていません";
-      bowlOverflow.hidden = selected.length <= visibleCount;
-      if (selected.length > visibleCount) {
-        bowlOverflow.textContent = `ほか ${selected.length - visibleCount}個`;
+      bowlOverflow.hidden = bowlItems.length <= visibleCount;
+      if (bowlItems.length > visibleCount) {
+        bowlOverflow.textContent = `ほか ${bowlItems.length - visibleCount}個`;
       }
     }
 
-    function removeIngredient(card) {
-      const input = card.querySelector(".ingredient-quantity");
+    function removeIngredient(item) {
+      const index = bowlItems.indexOf(item);
+      if (index === -1) return;
+      bowlItems.splice(index, 1);
+      item.element.remove();
+      const input = item.card.querySelector(".ingredient-quantity");
       input.value = String(Math.max(0, Number(input.value) - 1));
       updateTotal();
     }
@@ -500,7 +403,7 @@
         controlTouch = null;
         return;
       }
-      const button = event.target.closest(".ingredient-controls button") ||
+      const button = event.target.closest(".ingredient-controls button, .pick-button") ||
         (event.target.matches(".ingredient-card") ? event.target : null);
       if (!button) return;
       const touch = event.changedTouches[0];

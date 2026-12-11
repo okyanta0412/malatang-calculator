@@ -255,28 +255,12 @@ button {
   height: 205px;
   margin: 18px auto 10px;
   overflow: hidden;
-  clip-path: polygon(1% 0, 99% 0, 88% 78%, 77% 94%, 68% 100%, 32% 100%, 23% 94%, 12% 78%);
-  border: 3px solid rgb(139 177 181 / 85%);
-  border-top: 8px solid rgb(125 168 174 / 80%);
-  border-radius: 20px 20px 42% 42% / 10px 10px 24% 24%;
-  background: linear-gradient(180deg, rgb(234 248 247 / 56%), rgb(193 225 222 / 36%));
-  box-shadow: inset 0 -12px 22px rgb(92 143 144 / 17%), 0 8px 15px rgb(77 118 117 / 12%);
-}
-
-.bowl-vessel::after {
-  position: absolute;
-  z-index: 2;
-  inset: 12px auto 16px 7%;
-  width: 10px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 48%);
-  content: "";
-  pointer-events: none;
+  background: url("bowl-watercolor.png") center / 100% 100% no-repeat;
 }
 
 .bowl-contents {
   position: absolute;
-  inset: 16px 8% 12px;
+  inset: 15% 10% 27%;
 }
 
 .bowl-piece {
@@ -514,11 +498,10 @@ output {
   .bowl-vessel {
     height: 75px;
     margin: 3px auto 0;
-    border-top-width: 4px;
   }
 
   .bowl-contents {
-    inset: 3px 8%;
+    inset: 10% 8% 22%;
   }
 
   .bowl-piece {
@@ -651,25 +634,6 @@ output {
     pointer-events: none;
   }
 
-  .drag-ghost {
-    position: fixed;
-    z-index: 1000;
-    width: 80px;
-    height: 80px;
-    pointer-events: none;
-    transform: translate(-50%, -50%);
-    filter: drop-shadow(0 3px 4px rgb(0 0 0 / 25%));
-  }
-
-  .dragging-ingredient {
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .bowl-vessel.drop-target {
-    background: #c4ead6;
-  }
-
   @media (max-width: 520px) and (min-height: 620px) {
     .fridge-section > .section-heading p {
       display: block;
@@ -771,5 +735,103 @@ output {
 
   .ingredient-label {
     font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 520px) and (min-height: 620px) {
+  .ingredient-card {
+    --ingredient-art-size: clamp(42px, calc(42px + (100vh - 715px) * 0.2), 85px);
+  }
+
+  .pick-button {
+    height: auto;
+    min-height: calc(var(--ingredient-art-size) + 20px);
+    justify-content: flex-start;
+  }
+
+  .ingredient-emoji {
+    width: min(100%, var(--ingredient-art-size));
+    height: var(--ingredient-art-size);
+    flex-shrink: 0;
+  }
+
+  .ingredient-label {
+    font-size: clamp(0.58rem, 2.6vw, 0.65rem);
+    line-height: 1.05;
+  }
+
+  .ingredient-controls {
+    top: calc(5px + var(--ingredient-art-size) / 2);
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+}
+
+@supports (height: 100svh) {
+  @media (max-width: 520px) and (min-height: 620px) {
+    .ingredient-card {
+      --ingredient-art-size: clamp(42px, calc(42px + (100svh - 715px) * 0.2), 85px);
+    }
+  }
+}
+
+@media (max-width: 520px) and (min-height: 620px) and (max-height: 700px) {
+  .ingredient-card {
+    --ingredient-art-size: clamp(34px, calc(34px + (100vh - 640px) * 0.12), 42px);
+  }
+}
+
+@supports (height: 100svh) {
+  @media (max-width: 520px) and (min-height: 620px) and (max-height: 700px) {
+    .ingredient-card {
+      --ingredient-art-size: clamp(34px, calc(34px + (100svh - 640px) * 0.12), 42px);
+    }
+  }
+}
+
+@media (max-width: 520px) and (min-height: 701px) and (max-height: 740px) {
+  .ingredient-card {
+    --ingredient-art-size: clamp(35px, calc(35px + (100vh - 640px) * 0.12), 50px);
+  }
+}
+
+@supports (height: 100svh) {
+  @media (max-width: 520px) and (min-height: 701px) and (max-height: 740px) {
+    .ingredient-card {
+      --ingredient-art-size: clamp(35px, calc(35px + (100svh - 640px) * 0.12), 50px);
+    }
+  }
+}
+
+@media (max-width: 340px) and (min-height: 741px) {
+  .ingredient-card {
+    --ingredient-art-size: clamp(39px, calc(39px + (100vh - 715px) * 0.2), 82px);
+  }
+}
+
+@supports (height: 100svh) {
+  @media (max-width: 340px) and (min-height: 741px) {
+    .ingredient-card {
+      --ingredient-art-size: clamp(39px, calc(39px + (100svh - 715px) * 0.2), 82px);
+    }
+  }
+}
+
+@supports (width: 1cqi) {
+  @media (max-width: 520px) {
+    .ingredient-card {
+      container-type: inline-size;
+    }
+
+    .ingredient-label {
+      font-size: min(0.65rem, calc((100cqi - 10px) / var(--name-length)));
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 520px) and (min-height: 620px) {
+    .ingredient-label {
+      font-size: min(clamp(0.58rem, 2.6vw, 0.65rem), calc((100cqi - 4px) / var(--name-length)));
+    }
   }
 }
