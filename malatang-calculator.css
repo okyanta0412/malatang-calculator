@@ -44,8 +44,7 @@ h1 {
 
 .price-settings {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: 1fr;
   margin-top: 20px;
   padding: 16px;
   border-radius: 16px;
@@ -129,12 +128,66 @@ input:focus-visible, button:focus-visible {
 }
 
 .ingredient-card {
+  position: relative;
+  touch-action: manipulation;
   min-width: 0;
   padding: 6px;
   border: 1px solid #dbe5e1;
   border-radius: 13px;
   background: rgb(255 255 255 / 88%);
   box-shadow: 0 2px 4px rgb(55 82 77 / 8%);
+}
+
+.ingredient-card.is-selected {
+  background: #e7e9e7;
+}
+
+.ingredient-card.is-selected .ingredient-emoji {
+  opacity: 0.55;
+}
+
+.ingredient-controls {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 3px;
+  bottom: 1.5em;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ingredient-controls button,
+.ingredient-count {
+  min-width: 0;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 92%);
+  color: #302821;
+  font-size: 0.85rem;
+}
+
+.ingredient-controls button {
+  flex: 1 1 0;
+  padding: 0;
+  pointer-events: auto;
+}
+
+.ingredient-controls button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.ingredient-controls button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.ingredient-count {
+  flex: 0 1 auto;
+  padding: 0 2px;
+  font-variant-numeric: tabular-nums;
 }
 
 .pick-button {
@@ -292,12 +345,6 @@ output {
 
 #total {
   font-size: 2.4rem;
-}
-
-#budget-status {
-  min-height: 1.5em;
-  margin: 6px 0 0;
-  font-weight: 650;
 }
 
 .note {
@@ -508,12 +555,6 @@ output {
     line-height: 1.2;
   }
 
-  #budget-status {
-    min-height: 0;
-    margin: 3px 0 0;
-    font-size: 0.7rem;
-  }
-
   .note {
     margin-top: 5px;
     font-size: 0.6rem;
@@ -608,20 +649,6 @@ output {
 
   .bowl-empty {
     pointer-events: none;
-  }
-
-  .selected-ingredients {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .selected-ingredients button {
-    padding: 5px 8px;
-    border-radius: 12px;
-    background: #eaf4ed;
-    color: #375847;
-    font-size: 0.75rem;
   }
 
   .drag-ghost {
@@ -726,10 +753,23 @@ output {
   .bowl-vessel {
     height: 60px;
   }
+
+  .ingredient-controls {
+    bottom: 2.4em;
+  }
+
+  .ingredient-controls button,
+  .ingredient-count {
+    min-height: 24px;
+  }
 }
 
 @media (max-width: 340px) and (min-height: 620px) and (max-height: 740px) {
   .note {
     margin-top: 2px;
+  }
+
+  .ingredient-label {
+    font-size: 0.62rem;
   }
 }

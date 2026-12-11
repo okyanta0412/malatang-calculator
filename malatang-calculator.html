@@ -9,18 +9,14 @@
 <body>
   <main>
     <header>
-      <h1>自己流麻辣湯（仮）</h1>
+      <h1>自己流麻辣湯</h1>
       <p class="intro">冷蔵ケースから具材を選んで、ボウルに盛りつけてみよう。</p>
     </header>
 
-    <section class="price-settings" aria-label="料金と予算">
+    <section class="price-settings" aria-label="お店の単価">
       <div>
         <label for="price">お店の単価（円 / 100g）</label>
         <input id="price" type="number" min="0" step="1" inputmode="decimal" placeholder="例：350">
-      </div>
-      <div>
-        <label for="budget">予算（任意・円）</label>
-        <input id="budget" type="number" min="0" step="100" inputmode="numeric" placeholder="例：1200">
       </div>
     </section>
 
@@ -58,7 +54,6 @@
           <div id="bowl-empty" class="bowl-empty">上の冷蔵ケースから<br>具材を選んでね</div>
           <div id="bowl-overflow" class="bowl-overflow" hidden></div>
         </div>
-        <div id="selected-ingredients" class="selected-ingredients" aria-label="選んだ具材"></div>
       </section>
 
       <section class="total-card" aria-live="polite">
@@ -66,7 +61,6 @@
         <output id="total-weight">0g</output>
         <div class="total-label">現在の料金めやす</div>
         <output id="total">単価を入力</output>
-        <p id="budget-status"></p>
       </section>
     </div>
 
@@ -75,16 +69,13 @@
 
   <script>
     const priceInput = document.querySelector("#price");
-    const budgetInput = document.querySelector("#budget");
     const totalWeightOutput = document.querySelector("#total-weight");
     const totalOutput = document.querySelector("#total");
-    const budgetStatus = document.querySelector("#budget-status");
     const bowlContents = document.querySelector("#bowl-contents");
     const bowlEmpty = document.querySelector("#bowl-empty");
     const bowlCount = document.querySelector("#bowl-count");
     const bowlOverflow = document.querySelector("#bowl-overflow");
     const bowlVessel = document.querySelector(".bowl-vessel");
-    const selectedIngredients = document.querySelector("#selected-ingredients");
 
     const presets = [
       { shelf: "#1_shelf", name: "ほうれん草", emoji: "🥬", image: "spinach.png", weight: 8 },
@@ -370,8 +361,25 @@
       quantityInput.className = "ingredient-quantity";
       quantityInput.type = "hidden";
       quantityInput.value = "0";
+
+      const controls = document.createElement("div");
+      controls.className = "ingredient-controls";
+      controls.hidden = true;
+      const minusButton = document.createElement("button");
+      minusButton.type = "button";
+      minusButton.textContent = "−";
+      minusButton.setAttribute("aria-label", `${name}を1つ減らす`);
+      const quantityDisplay = document.createElement("span");
+      quantityDisplay.className = "ingredient-count";
+      quantityDisplay.setAttribute("aria-label", `${name}の個数`);
+      const plusButton = document.createElement("button");
+      plusButton.type = "button";
+      plusButton.textContent = "＋";
+      plusButton.setAttribute("aria-label", `${name}を1つ追加`);
+      controls.append(minusButton, quantityDisplay, plusButton);
+
       pickButton.setAttribute("aria-label", `${name}を選んで1つ追加`);
-      card.append(pickButton, quantityInput);
+      card.append(pickButton, controls, quantityInput);
       document.getElementById(shelf.slice(1)).append(card);
 
       function setQuantity(nextQuantity) {
@@ -380,6 +388,14 @@
       }
 
       pickButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
+      card.addEventListener("click", event => {
+        if (event.target === card) setQuantity(Number(quantityInput.value) + 1);
+      });
+      minusButton.addEventListener("click", () => {
+        setQuantity(Number(quantityInput.value) - 1);
+        if (Number(quantityInput.value) === 0) pickButton.focus();
+      });
+      plusButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
       setupDrag(pickButton, () => setQuantity(Number(quantityInput.value) + 1));
     }
 
@@ -389,6 +405,10 @@
       document.querySelectorAll(".ingredient-card").forEach((card) => {
         const quantity = Math.max(0, Math.floor(Number(card.querySelector(".ingredient-quantity").value) || 0));
         const label = card.querySelector(".ingredient-label").textContent;
+        const controls = card.querySelector(".ingredient-controls");
+        card.classList.toggle("is-selected", quantity > 0);
+        controls.hidden = quantity === 0;
+        controls.querySelector(".ingredient-count").textContent = String(quantity);
         for (let index = 0; index < quantity; index += 1) {
           selected.push({ emoji: card.dataset.emoji, image: card.dataset.image, label, card });
         }
@@ -426,27 +446,8 @@
       if (selected.length > visibleCount) {
         bowlOverflow.textContent = `ほか ${selected.length - visibleCount}個`;
       }
-      selectedIngredients.replaceChildren();
-      const cards = new Set(selected.map(item => item.card));
-      cards.forEach(card => {
-        const item = selected.find(entry => entry.card === card);
-        const quantity = card.querySelector(".ingredient-quantity").value;
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = `${item.label} ${quantity}個 −`;
-        button.setAttribute("aria-label", `${item.label}を1つ取り出す（残り${quantity}個）`);
-        button.addEventListener("click", () => {
-          removeIngredient(card);
-          const next = [...selectedIngredients.children].find(element => element.dataset.cardId === card.dataset.cardId);
-          if (next) next.focus();
-        });
-        if (!card.dataset.cardId) card.dataset.cardId = String(ingredientId++);
-        button.dataset.cardId = card.dataset.cardId;
-        selectedIngredients.append(button);
-      });
     }
 
-    let ingredientId = 0;
     function removeIngredient(card) {
       const input = card.querySelector(".ingredient-quantity");
       input.value = String(Math.max(0, Number(input.value) - 1));
@@ -479,7 +480,6 @@
       totalWeightOutput.textContent = hasIncompleteIngredient
         ? "入力を確認"
         : `約${grams.toLocaleString("ja-JP", { maximumFractionDigits: 1 })}g`;
-      budgetStatus.textContent = "";
       if (hasIncompleteIngredient) {
         totalOutput.textContent = "個数・重さを確認";
         return;
@@ -491,19 +491,44 @@
 
       const total = Math.round(price * grams / 100);
       totalOutput.textContent = `約${total.toLocaleString("ja-JP")}円`;
-      if (budgetInput.value !== "") {
-        const budget = Number(budgetInput.value);
-        if (Number.isFinite(budget) && budget >= 0) {
-          const difference = budget - total;
-          budgetStatus.textContent = difference >= 0
-            ? `予算まであと約${difference.toLocaleString("ja-JP")}円`
-            : `予算を約${Math.abs(difference).toLocaleString("ja-JP")}円超えています`;
-        }
-      }
     }
 
+    const fridge = document.querySelector(".fridge");
+    let controlTouch = null;
+    fridge.addEventListener("touchstart", event => {
+      if (event.touches.length !== 1) {
+        controlTouch = null;
+        return;
+      }
+      const button = event.target.closest(".ingredient-controls button") ||
+        (event.target.matches(".ingredient-card") ? event.target : null);
+      if (!button) return;
+      const touch = event.changedTouches[0];
+      controlTouch = { button, id: touch.identifier, x: touch.clientX, y: touch.clientY, moved: false };
+    }, { passive: true });
+    fridge.addEventListener("touchmove", event => {
+      if (!controlTouch) return;
+      const touch = [...event.changedTouches].find(item => item.identifier === controlTouch.id);
+      if (touch && Math.hypot(touch.clientX - controlTouch.x, touch.clientY - controlTouch.y) > 10) {
+        controlTouch.moved = true;
+      }
+    }, { passive: true });
+    fridge.addEventListener("touchend", event => {
+      if (!controlTouch) return;
+      const touch = [...event.changedTouches].find(item => item.identifier === controlTouch.id);
+      if (!touch) return;
+      const { button, x, y, moved } = controlTouch;
+      controlTouch = null;
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (!moved && Math.hypot(touch.clientX - x, touch.clientY - y) <= 10 &&
+          target && button.contains(target) && event.cancelable) {
+        event.preventDefault();
+        button.click();
+      }
+    }, { passive: false });
+    fridge.addEventListener("touchcancel", () => { controlTouch = null; });
+
     priceInput.addEventListener("input", updateTotal);
-    budgetInput.addEventListener("input", updateTotal);
     presets.forEach(createIngredient);
     updateTotal();
   </script>
