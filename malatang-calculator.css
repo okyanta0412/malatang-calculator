@@ -261,6 +261,101 @@ h1 {
   text-align: center;
 }
 
+.saved-recipes,
+.save-recipe-form {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid #eadbd0;
+}
+
+.saved-recipes label,
+.save-recipe-form label {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.saved-recipe-actions,
+.save-recipe-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.saved-recipe-actions select,
+.save-recipe-actions input {
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid #d9c9bd;
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.saved-recipe-actions select,
+.save-recipe-actions input {
+  flex: 1 1 auto;
+}
+
+.saved-recipe-note {
+  margin: 0;
+  color: #81736b;
+  font-size: 0.74rem;
+}
+
+.saved-recipe-button {
+  min-height: 38px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid #d9c9bd;
+  border-radius: 9px;
+  background: #fff;
+  color: #405b58;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.saved-recipe-button:disabled,
+.save-recipe-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.saved-recipe-delete {
+  color: #9c3d2c;
+}
+
+.save-recipe-trigger {
+  min-height: 40px;
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #557a72;
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.saved-recipe-status {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #70574b;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
 .ingredient-list-summary {
   display: grid;
   flex: 0 0 auto;
@@ -877,6 +972,17 @@ output {
 
   .selected-ingredient-quantity {
     min-width: 28px;
+  }
+
+  .saved-recipe-actions,
+  .save-recipe-actions {
+    gap: 4px;
+  }
+
+  .saved-recipe-button {
+    padding-right: 7px;
+    padding-left: 7px;
+    font-size: 0.74rem;
   }
 }
 

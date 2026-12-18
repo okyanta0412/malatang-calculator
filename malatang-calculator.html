@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>自己流麻辣湯</title>
-  <link rel="stylesheet" href="malatang-calculator.css?v=20261218-4">
+  <link rel="stylesheet" href="malatang-calculator.css?v=20261218-6">
 </head>
 <body>
   <main>
@@ -34,6 +34,27 @@
       </div>
       <p id="ingredient-list-empty" class="ingredient-list-empty">具材を選ぶと、ここに一覧が表示されます。</p>
       <ul id="selected-ingredient-list" class="selected-ingredient-list"></ul>
+      <section class="saved-recipes" aria-label="保存した組み合わせ">
+        <label for="saved-recipe-select">保存した組み合わせ</label>
+        <div class="saved-recipe-actions">
+          <select id="saved-recipe-select">
+            <option value="">保存した組み合わせはありません</option>
+          </select>
+          <button id="load-saved-recipe" class="saved-recipe-button" type="button" disabled>使う</button>
+          <button id="delete-saved-recipe" class="saved-recipe-button saved-recipe-delete" type="button" disabled>削除</button>
+        </div>
+        <p class="saved-recipe-note">保存内容はこのブラウザー内に保存されます。</p>
+      </section>
+      <form id="save-recipe-form" class="save-recipe-form" hidden>
+        <label for="recipe-name">組み合わせの名前</label>
+        <div class="save-recipe-actions">
+          <input id="recipe-name" type="text" maxlength="40" placeholder="例：いつもの麻辣湯">
+          <button class="saved-recipe-button" type="submit">保存</button>
+          <button id="cancel-save-recipe" class="saved-recipe-button" type="button">やめる</button>
+        </div>
+      </form>
+      <button id="show-save-recipe-form" class="save-recipe-trigger" type="button" disabled>この組み合わせを保存</button>
+      <p id="saved-recipe-status" class="saved-recipe-status" role="status" aria-live="polite"></p>
       <div class="ingredient-list-summary" aria-live="polite">
         <div><span>合計重量</span><output id="drawer-total-weight">約0g</output></div>
         <div><span>料金めやす</span><output id="drawer-total-price">単価を入力</output></div>
@@ -104,6 +125,16 @@
     const drawerTotalWeight = document.querySelector("#drawer-total-weight");
     const drawerTotalPrice = document.querySelector("#drawer-total-price");
     const openIngredientListButton = document.querySelector("#open-ingredient-list");
+    const savedRecipeSelect = document.querySelector("#saved-recipe-select");
+    const loadSavedRecipeButton = document.querySelector("#load-saved-recipe");
+    const deleteSavedRecipeButton = document.querySelector("#delete-saved-recipe");
+    const saveRecipeForm = document.querySelector("#save-recipe-form");
+    const recipeNameInput = document.querySelector("#recipe-name");
+    const showSaveRecipeFormButton = document.querySelector("#show-save-recipe-form");
+    const savedRecipeStatus = document.querySelector("#saved-recipe-status");
+    const savedRecipesStorageKey = "malatang-calculator:saved-recipes:v1";
+    let savedRecipes = [];
+    let savedRecipesAvailable = true;
     let ingredientListClosing = false;
     let ingredientListCloseTimer;
 
@@ -180,8 +211,8 @@
       { shelf: "#4-2_shelf", name: "スパム", emoji: "🍞", image: "luncheon-meat.png", weight: 50},
       { shelf: "#4-2_shelf", name: "ソーセージ", emoji: "🥩", image: "sausages.png", weight: 10 },
       { shelf: "#4-2_shelf", name: "牛すじ", emoji: "🍞", image: "beef-tendon.png", weight: 5},
-      { shelf: "#4-2_shelf", name: "豚肉", emoji: "🍞", image: "pork-slices.png", weight: 20},
-      { shelf: "#4-2_shelf", name: "ラム肉", emoji: "🍞", image: "lamb-slices.png", weight: 20},
+      { shelf: "#4-2_shelf", name: "豚肉", emoji: "🍞", image: "pork-slices.png", weight: 18},
+      { shelf: "#4-2_shelf", name: "ラム肉", emoji: "🍞", image: "lamb-slices.png", weight: 18},
       { shelf: "#4-1_shelf", name: "水餃子", emoji: "🍞", image: "boiled-dumplings.png", weight: 15},
       { shelf: "#4-1_shelf", name: "小籠包", emoji: "🍞", image: "xiaolongbao.png", weight: 30},
       { shelf: "#4-1_shelf", name: "ちくわ", emoji: "🍞", image: "chikuwa.png", weight: 10},
@@ -201,7 +232,7 @@
       { shelf: "#4-1_shelf", name: "QQボール", emoji: "🥩", image: "qq-balls.png?v=20261217-1", weight: 20 },
       { shelf: "#4-2_shelf", name: "カニカマ", emoji: "🥩", image: "crab-sticks.png", weight: 15 },
       { shelf: "#4-2_shelf", name: "牛ハチノス", emoji: "🍞", image: "beef-tripe.png", weight: 6},
-      { shelf: "#4-2_shelf", name: "牛肉", emoji: "🍞", image: "beef-slices.png", weight: 20},
+      { shelf: "#4-2_shelf", name: "牛肉", emoji: "🍞", image: "beef-slices.png", weight: 18},
       { shelf: "#4-2_shelf", name: "鶏肉", emoji: "🍞", image: "chicken.png", weight: 4},
       { shelf: "#4-2_shelf", name: "ベーコン", emoji: "🍞", image: "bacon.png", weight: 9},
       { shelf: "#4-2_shelf", name: "鴨の血", emoji: "🍞", image: "duck-blood.png?v=20261217-1", weight: 20},
@@ -301,29 +332,7 @@
       document.getElementById(shelf.slice(1)).append(card);
 
       function setQuantity(nextQuantity) {
-        const quantity = Math.max(0, Math.floor(nextQuantity) || 0);
-        const current = Number(quantityInput.value);
-        for (let index = current; index < quantity; index += 1) {
-          const angle = Math.random() * Math.PI * 2;
-          const radius = Math.sqrt(Math.random());
-          bowlItems.push({
-            card,
-            left: 50 + 30 * radius * Math.cos(angle),
-            top: 50 + 20 * radius * Math.sin(angle),
-            rotation: Math.random() * 50 - 25,
-            element: null
-          });
-        }
-        for (let index = current; index > quantity; index -= 1) {
-          let itemIndex = bowlItems.length - 1;
-          while (itemIndex >= 0 && bowlItems[itemIndex].card !== card) itemIndex -= 1;
-          if (itemIndex !== -1) {
-            const [item] = bowlItems.splice(itemIndex, 1);
-            item.element?.remove();
-          }
-        }
-        quantityInput.value = String(quantity);
-        updateTotal();
+        setIngredientQuantity(card, nextQuantity);
       }
 
       pickButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
@@ -335,6 +344,33 @@
         if (Number(quantityInput.value) === 0) pickButton.focus();
       });
       plusButton.addEventListener("click", () => setQuantity(Number(quantityInput.value) + 1));
+    }
+
+    function setIngredientQuantity(card, nextQuantity, shouldUpdate = true) {
+      const quantityInput = card.querySelector(".ingredient-quantity");
+      const quantity = Math.max(0, Math.floor(nextQuantity) || 0);
+      const current = Number(quantityInput.value);
+      for (let index = current; index < quantity; index += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(Math.random());
+        bowlItems.push({
+          card,
+          left: 50 + 30 * radius * Math.cos(angle),
+          top: 50 + 20 * radius * Math.sin(angle),
+          rotation: Math.random() * 50 - 25,
+          element: null
+        });
+      }
+      for (let index = current; index > quantity; index -= 1) {
+        let itemIndex = bowlItems.length - 1;
+        while (itemIndex >= 0 && bowlItems[itemIndex].card !== card) itemIndex -= 1;
+        if (itemIndex !== -1) {
+          const [item] = bowlItems.splice(itemIndex, 1);
+          item.element?.remove();
+        }
+      }
+      quantityInput.value = String(quantity);
+      if (shouldUpdate) updateTotal();
     }
 
     function renderBowl() {
@@ -430,6 +466,7 @@
         sum + Number(card.querySelector(".ingredient-quantity").value), 0
       );
       selectedIngredientCount.textContent = `${itemCount}個`;
+      showSaveRecipeFormButton.disabled = itemCount === 0 || !savedRecipesAvailable;
       ingredientListCount.textContent = itemCount > 0
         ? `具材 ${itemCount}個・${selectedCards.length}種類`
         : "まだ具材が入っていません";
@@ -512,6 +549,158 @@
       ingredientListDialog.showModal();
       document.querySelector("#close-ingredient-list").focus();
     });
+
+    function renderSavedRecipes() {
+      const selectedId = savedRecipeSelect.value;
+      savedRecipeSelect.replaceChildren();
+      if (savedRecipes.length === 0) {
+        const emptyOption = document.createElement("option");
+        emptyOption.value = "";
+        emptyOption.textContent = "保存した組み合わせはありません";
+        savedRecipeSelect.append(emptyOption);
+      } else {
+        const placeholderOption = document.createElement("option");
+        placeholderOption.value = "";
+        placeholderOption.textContent = "組み合わせを選ぶ";
+        savedRecipeSelect.append(placeholderOption);
+        savedRecipes.forEach(recipe => {
+          const option = document.createElement("option");
+          option.value = recipe.id;
+          option.textContent = recipe.name;
+          savedRecipeSelect.append(option);
+        });
+      }
+      if (savedRecipes.some(recipe => recipe.id === selectedId)) {
+        savedRecipeSelect.value = selectedId;
+      }
+      const hasSelection = savedRecipesAvailable && savedRecipeSelect.value !== "";
+      savedRecipeSelect.disabled = !savedRecipesAvailable || savedRecipes.length === 0;
+      loadSavedRecipeButton.disabled = !hasSelection;
+      deleteSavedRecipeButton.disabled = !hasSelection;
+      showSaveRecipeFormButton.disabled =
+        !savedRecipesAvailable || ![...document.querySelectorAll(".ingredient-card")]
+          .some(card => Number(card.querySelector(".ingredient-quantity").value) > 0);
+    }
+
+    function persistSavedRecipes() {
+      if (!savedRecipesAvailable) return false;
+      try {
+        window.localStorage.setItem(savedRecipesStorageKey, JSON.stringify(savedRecipes));
+        return true;
+      } catch (error) {
+        console.error("保存した組み合わせを保存できませんでした。", error);
+        savedRecipeStatus.textContent = "保存できませんでした。ブラウザーの保存容量や設定を確認してください。";
+        return false;
+      }
+    }
+
+    function readSavedRecipes() {
+      try {
+        const stored = window.localStorage.getItem(savedRecipesStorageKey);
+        if (stored === null) return [];
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed) || parsed.some(recipe =>
+          !recipe || typeof recipe.id !== "string" || typeof recipe.name !== "string" ||
+          !Array.isArray(recipe.items) || recipe.items.some(item =>
+            !item || typeof item.name !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1
+          )
+        )) {
+          throw new Error("保存データの形式が正しくありません。");
+        }
+        return parsed;
+      } catch (error) {
+        console.error("保存した組み合わせを読み込めませんでした。", error);
+        savedRecipesAvailable = false;
+        savedRecipeStatus.textContent = "保存データを読み込めません。ブラウザーの保存設定を確認してください。";
+        return [];
+      }
+    }
+
+    showSaveRecipeFormButton.addEventListener("click", () => {
+      if (showSaveRecipeFormButton.disabled) return;
+      savedRecipeStatus.textContent = "";
+      saveRecipeForm.hidden = false;
+      showSaveRecipeFormButton.hidden = true;
+      recipeNameInput.focus();
+    });
+
+    document.querySelector("#cancel-save-recipe").addEventListener("click", () => {
+      saveRecipeForm.reset();
+      saveRecipeForm.hidden = true;
+      showSaveRecipeFormButton.hidden = false;
+      showSaveRecipeFormButton.focus();
+    });
+
+    saveRecipeForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const items = [...document.querySelectorAll(".ingredient-card")]
+        .map(card => ({
+          name: card.querySelector(".ingredient-label").textContent,
+          quantity: Number(card.querySelector(".ingredient-quantity").value)
+        }))
+        .filter(item => item.quantity > 0);
+      if (items.length === 0) {
+        savedRecipeStatus.textContent = "具材を選んでから保存してください。";
+        return;
+      }
+      const name = recipeNameInput.value.trim() ||
+        `麻辣湯 ${new Date().toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+      const recipe = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name, items, updatedAt: new Date().toISOString() };
+      savedRecipes = [recipe, ...savedRecipes];
+      if (!persistSavedRecipes()) {
+        savedRecipes = savedRecipes.filter(item => item.id !== recipe.id);
+        return;
+      }
+      renderSavedRecipes();
+      savedRecipeSelect.value = recipe.id;
+      renderSavedRecipes();
+      saveRecipeForm.reset();
+      saveRecipeForm.hidden = true;
+      showSaveRecipeFormButton.hidden = false;
+      savedRecipeStatus.textContent = `「${name}」を保存しました。このブラウザー内に保存されています。`;
+      showSaveRecipeFormButton.focus();
+    });
+
+    savedRecipeSelect.addEventListener("change", renderSavedRecipes);
+
+    loadSavedRecipeButton.addEventListener("click", () => {
+      const recipe = savedRecipes.find(item => item.id === savedRecipeSelect.value);
+      if (!recipe) return;
+      const cards = [...document.querySelectorAll(".ingredient-card")];
+      const cardsByName = new Map(cards.map(card => [card.querySelector(".ingredient-label").textContent, card]));
+      if (recipe.items.some(item => !cardsByName.has(item.name)) ||
+          new Set(recipe.items.map(item => item.name)).size !== recipe.items.length) {
+        savedRecipeStatus.textContent = "この組み合わせに含まれる具材を読み込めません。保存データを確認してください。";
+        return;
+      }
+      const currentHasItems = cards.some(card => Number(card.querySelector(".ingredient-quantity").value) > 0);
+      if (currentHasItems && !window.confirm("現在選んでいる具材を置き換えて、この組み合わせを読み込みますか？")) return;
+      const quantities = new Map(recipe.items.map(item => [item.name, item.quantity]));
+      cards.forEach(card => setIngredientQuantity(
+        card,
+        quantities.get(card.querySelector(".ingredient-label").textContent) || 0,
+        false
+      ));
+      updateTotal();
+      savedRecipeStatus.textContent = `「${recipe.name}」を読み込みました。`;
+    });
+
+    deleteSavedRecipeButton.addEventListener("click", () => {
+      const index = savedRecipes.findIndex(recipe => recipe.id === savedRecipeSelect.value);
+      if (index === -1) return;
+      if (!window.confirm(`保存した「${savedRecipes[index].name}」を削除しますか？`)) return;
+      const [deletedRecipe] = savedRecipes.splice(index, 1);
+      if (!persistSavedRecipes()) {
+        savedRecipes.splice(index, 0, deletedRecipe);
+        return;
+      }
+      renderSavedRecipes();
+      savedRecipeStatus.textContent = `「${deletedRecipe.name}」を削除しました。`;
+    });
+
+    savedRecipes = readSavedRecipes();
+    renderSavedRecipes();
+
     const finishClosingIngredientList = () => {
       if (!ingredientListClosing) return;
       window.clearTimeout(ingredientListCloseTimer);
