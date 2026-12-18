@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>自己流麻辣湯</title>
-  <link rel="stylesheet" href="malatang-calculator.css?v=20261211-2">
+  <link rel="stylesheet" href="malatang-calculator.css?v=20261218-4">
 </head>
 <body>
   <main>
@@ -14,11 +14,31 @@
     </header>
 
     <section class="price-settings" aria-label="お店の単価">
-      <div>
+      <div class="price-field">
         <label for="price">お店の単価（円 / 100g）</label>
         <input id="price" type="number" min="0" step="1" inputmode="decimal" placeholder="例：400">
       </div>
+      <button id="open-ingredient-list" class="ingredient-list-button" type="button" aria-haspopup="dialog" aria-controls="ingredient-list-dialog">
+        <span>選んだ具材</span>
+        <span id="selected-ingredient-count" class="selected-ingredient-count">0個</span>
+      </button>
     </section>
+
+    <dialog id="ingredient-list-dialog" class="ingredient-list-dialog" aria-labelledby="ingredient-list-title">
+      <div class="ingredient-list-header">
+        <div>
+          <h2 id="ingredient-list-title">選んだ具材</h2>
+          <p id="ingredient-list-count">まだ具材が入っていません</p>
+        </div>
+        <button id="close-ingredient-list" class="drawer-close-button" type="button" aria-label="一覧を閉じる">×</button>
+      </div>
+      <p id="ingredient-list-empty" class="ingredient-list-empty">具材を選ぶと、ここに一覧が表示されます。</p>
+      <ul id="selected-ingredient-list" class="selected-ingredient-list"></ul>
+      <div class="ingredient-list-summary" aria-live="polite">
+        <div><span>合計重量</span><output id="drawer-total-weight">約0g</output></div>
+        <div><span>料金めやす</span><output id="drawer-total-price">単価を入力</output></div>
+      </div>
+    </dialog>
 
     <section class="fridge-section" aria-labelledby="fridge-title">
       <div class="section-heading">
@@ -76,6 +96,16 @@
     const bowlCount = document.querySelector("#bowl-count");
     const bowlOverflow = document.querySelector("#bowl-overflow");
     const bowlItems = [];
+    const ingredientListDialog = document.querySelector("#ingredient-list-dialog");
+    const selectedIngredientList = document.querySelector("#selected-ingredient-list");
+    const selectedIngredientCount = document.querySelector("#selected-ingredient-count");
+    const ingredientListCount = document.querySelector("#ingredient-list-count");
+    const ingredientListEmpty = document.querySelector("#ingredient-list-empty");
+    const drawerTotalWeight = document.querySelector("#drawer-total-weight");
+    const drawerTotalPrice = document.querySelector("#drawer-total-price");
+    const openIngredientListButton = document.querySelector("#open-ingredient-list");
+    let ingredientListClosing = false;
+    let ingredientListCloseTimer;
 
     const presets = [
       { shelf: "#1_shelf", name: "ほうれん草", emoji: "🥬", image: "spinach.png", weight: 8 },
@@ -320,9 +350,9 @@
       for (let index = 0; index < visibleCount; index += 1) {
         const item = bowlItems[index];
         if (item.element) continue;
-        const piece = document.createElement("button");
-        piece.type = "button";
+        const piece = document.createElement("span");
         piece.className = "bowl-piece";
+        piece.setAttribute("aria-hidden", "true");
         if (item.card.dataset.image) {
           const illustration = document.createElement("img");
           illustration.className = "bowl-image";
@@ -332,8 +362,6 @@
         } else {
           piece.textContent = item.card.dataset.emoji;
         }
-        piece.setAttribute("aria-label", `${item.card.querySelector(".ingredient-label").textContent}を1つ取り出す`);
-        piece.addEventListener("click", () => removeIngredient(item));
         piece.style.left = `${item.left}%`;
         piece.style.top = `${item.top}%`;
         piece.style.transform = `translate(-50%, -50%) rotate(${item.rotation}deg)`;
@@ -343,22 +371,12 @@
 
       bowlEmpty.hidden = bowlItems.length > 0;
       bowlCount.textContent = bowlItems.length > 0
-        ? `具材 ${bowlItems.length}個（タップで取り出す）`
+        ? `具材 ${bowlItems.length}個`
         : "まだ具材が入っていません";
       bowlOverflow.hidden = bowlItems.length <= visibleCount;
       if (bowlItems.length > visibleCount) {
         bowlOverflow.textContent = `ほか ${bowlItems.length - visibleCount}個`;
       }
-    }
-
-    function removeIngredient(item) {
-      const index = bowlItems.indexOf(item);
-      if (index === -1) return;
-      bowlItems.splice(index, 1);
-      item.element.remove();
-      const input = item.card.querySelector(".ingredient-quantity");
-      input.value = String(Math.max(0, Number(input.value) - 1));
-      updateTotal();
     }
 
     function updateTotal() {
@@ -387,19 +405,146 @@
       totalWeightOutput.textContent = hasIncompleteIngredient
         ? "入力を確認"
         : `約${grams.toLocaleString("ja-JP", { maximumFractionDigits: 1 })}g`;
+      renderIngredientList(grams, hasIncompleteIngredient);
       if (hasIncompleteIngredient) {
         totalOutput.textContent = "個数・重さを確認";
+        drawerTotalPrice.textContent = "個数・重さを確認";
         return;
       }
       if (!hasPrice) {
         totalOutput.textContent = "単価を入力";
+        drawerTotalPrice.textContent = "単価を入力";
         return;
       }
 
       const total = Math.round(price * grams / 100);
       totalOutput.textContent = `約${total.toLocaleString("ja-JP")}円`;
+      drawerTotalPrice.textContent = `約${total.toLocaleString("ja-JP")}円`;
     }
 
+    function renderIngredientList(totalGrams, hasIncompleteIngredient) {
+      const selectedCards = [...document.querySelectorAll(".ingredient-card")].filter(card =>
+        Number(card.querySelector(".ingredient-quantity").value) > 0
+      );
+      const itemCount = selectedCards.reduce((sum, card) =>
+        sum + Number(card.querySelector(".ingredient-quantity").value), 0
+      );
+      selectedIngredientCount.textContent = `${itemCount}個`;
+      ingredientListCount.textContent = itemCount > 0
+        ? `具材 ${itemCount}個・${selectedCards.length}種類`
+        : "まだ具材が入っていません";
+      ingredientListEmpty.hidden = selectedCards.length > 0;
+      selectedIngredientList.replaceChildren();
+
+      selectedCards.forEach(card => {
+        const quantity = Number(card.querySelector(".ingredient-quantity").value);
+        const weight = Number(card.dataset.weight);
+        const name = card.querySelector(".ingredient-label").textContent;
+        const row = document.createElement("li");
+        row.className = "selected-ingredient-row";
+        const imageBox = document.createElement("span");
+        imageBox.className = "selected-ingredient-image";
+        if (card.dataset.image) {
+          const image = document.createElement("img");
+          image.src = card.dataset.image;
+          image.alt = "";
+          imageBox.append(image);
+        } else {
+          imageBox.textContent = card.dataset.emoji;
+          imageBox.setAttribute("aria-hidden", "true");
+        }
+        const details = document.createElement("div");
+        details.className = "selected-ingredient-details";
+        const title = document.createElement("span");
+        title.className = "selected-ingredient-name";
+        title.textContent = name;
+        const amount = document.createElement("span");
+        amount.className = "selected-ingredient-amount";
+        const totalIngredientWeight = quantity * weight;
+        const formattedWeight = totalIngredientWeight.toLocaleString("ja-JP", { maximumFractionDigits: 1 });
+        amount.textContent = `${quantity}個・約${formattedWeight}g`;
+        amount.setAttribute("aria-label", `${quantity}個 × 約${weight.toLocaleString("ja-JP", { maximumFractionDigits: 1 })}g = 約${formattedWeight}g`);
+        details.append(title, amount);
+        const adjustments = document.createElement("div");
+        adjustments.className = "selected-ingredient-controls";
+        const minusButton = document.createElement("button");
+        minusButton.type = "button";
+        minusButton.className = "selected-ingredient-adjust";
+        minusButton.dataset.action = "decrease";
+        minusButton.textContent = "−";
+        minusButton.setAttribute("aria-label", `${name}を1つ減らす`);
+        const quantityDisplay = document.createElement("span");
+        quantityDisplay.className = "selected-ingredient-quantity";
+        quantityDisplay.textContent = `${quantity}個`;
+        const plusButton = document.createElement("button");
+        plusButton.type = "button";
+        plusButton.className = "selected-ingredient-adjust";
+        plusButton.dataset.action = "increase";
+        plusButton.textContent = "＋";
+        plusButton.setAttribute("aria-label", `${name}を1つ追加`);
+        adjustments.append(minusButton, quantityDisplay, plusButton);
+        row.dataset.ingredientName = name;
+        row.append(imageBox, details, adjustments);
+        minusButton.addEventListener("click", () => {
+          card.querySelector(".ingredient-controls button:first-child").click();
+          const updatedRow = [...selectedIngredientList.children]
+            .find(item => item.dataset.ingredientName === name);
+          (updatedRow?.querySelector('[data-action="decrease"]') || document.querySelector("#close-ingredient-list")).focus();
+        });
+        plusButton.addEventListener("click", () => {
+          card.querySelector(".ingredient-controls button:last-child").click();
+          const updatedRow = [...selectedIngredientList.children]
+            .find(item => item.dataset.ingredientName === name);
+          updatedRow?.querySelector('[data-action="increase"]').focus();
+        });
+        selectedIngredientList.append(row);
+      });
+
+      drawerTotalWeight.textContent = hasIncompleteIngredient
+        ? "入力を確認"
+        : `約${totalGrams.toLocaleString("ja-JP", { maximumFractionDigits: 1 })}g`;
+    }
+
+    openIngredientListButton.addEventListener("click", () => {
+      window.clearTimeout(ingredientListCloseTimer);
+      ingredientListClosing = false;
+      ingredientListDialog.classList.remove("is-closing");
+      ingredientListDialog.showModal();
+      document.querySelector("#close-ingredient-list").focus();
+    });
+    const finishClosingIngredientList = () => {
+      if (!ingredientListClosing) return;
+      window.clearTimeout(ingredientListCloseTimer);
+      ingredientListDialog.close();
+      ingredientListDialog.classList.remove("is-closing");
+      ingredientListClosing = false;
+    };
+    const closeIngredientList = () => {
+      if (!ingredientListDialog.open || ingredientListClosing) return;
+      ingredientListClosing = true;
+      ingredientListDialog.classList.add("is-closing");
+      ingredientListCloseTimer = window.setTimeout(finishClosingIngredientList, 350);
+    };
+    ingredientListDialog.addEventListener("animationend", event => {
+      if (event.target === ingredientListDialog && event.animationName === "ingredient-list-slide-out") {
+        finishClosingIngredientList();
+      }
+    });
+    document.querySelector("#close-ingredient-list").addEventListener("click", closeIngredientList);
+    ingredientListDialog.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeIngredientList();
+      }
+    });
+    ingredientListDialog.addEventListener("click", event => {
+      if (event.target === ingredientListDialog) {
+        const bounds = ingredientListDialog.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right) {
+          closeIngredientList();
+        }
+      }
+    });
     const fridge = document.querySelector(".fridge");
     let controlTouch = null;
     fridge.addEventListener("touchstart", event => {

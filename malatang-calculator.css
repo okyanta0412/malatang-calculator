@@ -43,12 +43,246 @@ h1 {
 }
 
 .price-settings {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  align-items: end;
+  gap: 12px;
   margin-top: 20px;
   padding: 16px;
   border-radius: 16px;
   background: #fff5ec;
+}
+
+.price-field {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.ingredient-list-button {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #d9c9bd;
+  border-radius: 10px;
+  background: #fff;
+  color: #405b58;
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.selected-ingredient-count {
+  color: #a9361e;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ingredient-list-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: min(440px, calc(100vw - 28px));
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  flex-direction: column;
+  margin: 0;
+  padding: 22px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px 0 0 18px;
+  background: #fffaf5;
+  color: #302821;
+  box-shadow: -10px 0 35px rgb(35 29 24 / 18%);
+  transform: translateX(100%);
+  transition: transform 240ms ease-out;
+}
+
+.ingredient-list-dialog[open]:not(.is-closing) {
+  transform: translateX(0);
+  animation: ingredient-list-slide-in 240ms ease-out both;
+}
+
+.ingredient-list-dialog[open].is-closing {
+  animation: ingredient-list-slide-out 240ms ease-in both;
+}
+
+.ingredient-list-dialog::backdrop {
+  background: rgb(38 32 29 / 48%);
+}
+
+@keyframes ingredient-list-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes ingredient-list-slide-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+.ingredient-list-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eadbd0;
+}
+
+.ingredient-list-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.ingredient-list-header p {
+  margin: 4px 0 0;
+  color: #81736b;
+  font-size: 0.86rem;
+}
+
+.drawer-close-button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e1d3c8;
+  border-radius: 50%;
+  background: #fff;
+  color: #51463f;
+  font: inherit;
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ingredient-list-empty {
+  margin: auto 0;
+  color: #81736b;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.selected-ingredient-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 2px;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.selected-ingredient-row {
+  display: grid;
+  min-height: 72px;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #eee2d8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.selected-ingredient-image {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  font-size: 2rem;
+}
+
+.selected-ingredient-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.selected-ingredient-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.selected-ingredient-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected-ingredient-amount {
+  color: #70635c;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.selected-ingredient-controls {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.selected-ingredient-adjust {
+  display: grid;
+  width: 32px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #d9c9bd;
+  border-radius: 9px;
+  background: #fff8f1;
+  color: #405b58;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.selected-ingredient-quantity {
+  min-width: 30px;
+  color: #51463f;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ingredient-list-summary {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #eadbd0;
+}
+
+.ingredient-list-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ingredient-list-summary span {
+  color: #70635c;
+}
+
+.ingredient-list-summary output {
+  margin: 0;
+  font-size: 1.3rem;
 }
 
 label, .field-title {
@@ -369,6 +603,13 @@ output {
     padding: 12px;
   }
 
+  .ingredient-list-button {
+    min-height: 44px;
+    gap: 5px;
+    padding: 7px 9px;
+    font-size: 0.82rem;
+  }
+
   .price-settings label {
     font-size: 0.78rem;
   }
@@ -403,6 +644,13 @@ output {
   .price-settings {
     margin-top: 5px;
     padding: 5px 8px;
+  }
+
+  .ingredient-list-button {
+    min-height: 30px;
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 0.68rem;
   }
 
   .price-settings label {
@@ -587,10 +835,56 @@ output {
   }
 }
 
+@media (max-width: 380px) {
+  .price-settings {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .price-settings label {
+    font-size: 0.7rem;
+  }
+
+  .ingredient-list-button {
+    gap: 4px;
+    padding: 6px;
+    font-size: 0.74rem;
+  }
+
+  .ingredient-list-dialog {
+    width: calc(100vw - 8px);
+    padding: 12px;
+  }
+
+  .selected-ingredient-row {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .selected-ingredient-image {
+    width: 42px;
+    height: 42px;
+  }
+
+  .selected-ingredient-controls {
+    gap: 2px;
+  }
+
+  .selected-ingredient-adjust {
+    width: 28px;
+  }
+
+  .selected-ingredient-quantity {
+    min-width: 28px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -627,7 +921,6 @@ output {
 
   .bowl-piece {
     padding: 0;
-    cursor: pointer;
   }
 
   .bowl-empty {
